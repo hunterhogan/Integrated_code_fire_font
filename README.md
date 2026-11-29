@@ -1,3 +1,4 @@
+<!-- path-sync copy -n hunterhogan -->
 # Integrated Code 火
 
 **Fira Code ligatures, with Chinese, Japanese, and Korean on the same grid.**
@@ -175,17 +176,19 @@ and additional font formats are welcome. [Open an issue][issues] to discuss a ch
 - Fira Mono is a trademark of The Mozilla Corporation.
 
 [![SIL Open Font License](.github/OFLLogoRectColor.png)](OFL-1.1)
-[![CC-BY-NC-4.0](https://raw.githubusercontent.com/hunterhogan/Integrated_code_fire_font/refs/heads/main/.github/CC-BY-NC-4.0.png)](https://creativecommons.org/licenses/by-nc/4.0/)
 
-By law, authors retain their copyrights unless they grant exceptions. The [Attribution-NonCommercial 4.0 International Deed](https://github.com/hunterhogan/Integrated_code_fire_font#License-1-ov-file) outlines how you may use this work.
+<!-- === DO_NOT_EDIT: path-sync hunterhogan === -->
+## My recovery
+
+[![2011 August: Homeless since](https://img.shields.io/badge/2011_August-Homeless_since-blue?style=flat)](https://HunterThinks.com/support)
+![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-blue.svg)
+
+By law, authors retain their copyrights unless they grant exceptions. The Creative Commons Attribution-NonCommercial 4.0 International Deed outlines how you may use this work.
 
 The restriction on commercial use (without a license) limits advantage-taking, unjust enrichment, and exploitation. You would be morally wrong if you were to enrich yourself by using this work while I am denied healthcare, housing, security of property, and the safety of my person.
 
 To obtain and retain the right to use this work, you incur the cost of attributing the work to me. Your nominal cost might accrue as a benefit that mitigates my suffering or saves my life.
-
-## My recovery
-
-[![Homeless since 2011 August][recovery-badge]][support]
+<!-- === OK_EDIT: path-sync hunterhogan === -->
 
 [releases]: https://github.com/hunterhogan/Integrated_code_fire_font/releases/latest
 [japan]: https://github.com/hunterhogan/Integrated_code_fire_font/releases/latest/download/IntegratedCodeFire_Japan.zip
@@ -203,5 +206,3 @@ To obtain and retain the right to use this work, you incur the cost of attributi
 [Source Han Code JP]: https://github.com/adobe-fonts/source-han-code-jp
 
 [preview]: .github/font-preview.svg
-[recovery-badge]: https://img.shields.io/badge/2011_August-Homeless_since-blue?style=flat
-[support]: https://HunterThinks.com/support

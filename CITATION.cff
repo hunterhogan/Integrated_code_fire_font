@@ -1,0 +1,25 @@
+authors:
+- given-names: Hunter
+  family-names: Hogan
+  email: HunterHogan@pm.me
+cff-version: 1.2.0
+commit: 462bdfa5713658cae5bf9cf11fd3976e1ea26662
+contact:
+- given-names: Hunter
+  family-names: Hogan
+  email: HunterHogan@pm.me
+date-released: '2026-10-22'
+identifiers:
+- type: url
+  value: 
+    https://github.com/hunterhogan/Integrated_code_fire_font/releases/tag/0.015
+  description: The URL for Integrated_Code_Fire 0.015.
+license: CC-BY-NC-4.0
+message: Cite this software with the metadata in this file.
+repository: https://github.com/hunterhogan/Integrated_code_fire_font.git
+repository-artifact: https://pypi.org/project/integrated-code-fire/0.2.0/
+repository-code: 
+  https://github.com/hunterhogan/Integrated_code_fire_font/releases/tag/0.015
+title: Integrated_Code_Fire
+url: https://github.com/hunterhogan/Integrated_code_fire_font
+version: 0.2.0
