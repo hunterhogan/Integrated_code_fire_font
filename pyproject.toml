@@ -251,3 +251,6 @@ possibly-missing-attribute = "warn"  # Might annoy you: ty's docs say this rule 
 possibly-unresolved-reference = "warn"  # Might annoy you: ty's docs say this rule produces many false positives.
 truthiness-test-of-none-union = "warn"  # Might annoy you: flags `if value:` on `int | None` or `str | None` even when treating 0 or '' like None is deliberate.
 # === OK_EDIT: path-sync hunterhogan ===
+
+[tool.updateCitation]
+addPyPIrelease = false
