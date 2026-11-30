@@ -3,6 +3,8 @@
 
 **Fira Code ligatures, with Chinese, Japanese, and Korean on the same grid.**
 
+[![Latest font release](https://img.shields.io/github/v/release/hunterhogan/Integrated_code_fire_font?label=font%20release)][releases]
+
 [Download fonts][releases] · [Choose a variant](#choose-your-variant) · [Install](#install)
 
 Integrated Code 火 combines Fira Code's programming glyphs with regional CJK glyphs from
@@ -21,13 +23,13 @@ can share a monospaced layout.
 Choose the variant for the glyph forms used in your language or region. Every variant uses the
 same western font; the CJK glyph forms differ by locale. You can install more than one variant.
 
-| Language or region            | Family to select in your editor | Download ZIP                     |
-| ----------------------------- | ------------------------------- | -------------------------------- |
-| 日本語 · Japanese             | Integrated Code 火 日本         | [Japan][japan]                   |
-| 한국어 · Korean               | Integrated Code 火 한국인       | [Korea][korea]                   |
-| 简体中文 · Simplified Chinese | Integrated Code 火 简化字       | [Simplified_Chinese][simplified] |
-| 台灣 · Traditional Chinese    | Integrated Code 火 台灣         | [Taiwan][taiwan]                 |
-| 香港 · Hong Kong / Cantonese  | Integrated Code 火 香港         | [Hong_Kong][hongkong]            |
+| Language or region            | Family to select in your editor | Download ZIP                                                                                         |
+| ----------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 日本語 · Japanese             | Integrated Code 火 日本         | [![Download Japan ZIP][zip-japan]][japan] |
+| 한국어 · Korean               | Integrated Code 火 한국인       | [![Download Korea ZIP][zip-korea]][korea] |
+| 简体中文 · Simplified Chinese | Integrated Code 火 简化字       | [![Download Simplified Chinese ZIP][zip-simplified]][simplified] |
+| 台灣 · Traditional Chinese    | Integrated Code 火 台灣         | [![Download Taiwan ZIP][zip-taiwan]][taiwan] |
+| 香港 · Hong Kong / Cantonese  | Integrated Code 火 香港         | [![Download Hong Kong ZIP][zip-hongkong]][hongkong] |
 
 Download the font ZIP from [Releases][releases]. Each locale archive contains the six weights.
 GitHub's **Source code** downloads contain the build sources.
@@ -88,6 +90,8 @@ With western glyphs.
 
 ### Set up the build environment
 
+[![Python required for the font build](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fhunterhogan%2FIntegrated_code_fire_font%2Fmain%2Fpyproject.toml&label=Python%20for%20build&logo=python)](https://github.com/hunterhogan/Integrated_code_fire_font/blob/main/pyproject.toml)
+
 1. Clone this repository into the same parent directory as your other font checkouts (see below).
    If you have not cloned a repository before, GitHub explains how in
    [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository).
@@ -139,6 +143,9 @@ Both stages check each font they write and print any problems; see
 [qualityControl.py](Integrated_Code_Fire/qualityControl.py). Run
 `python -m Integrated_Code_Fire.qualityControl` for the slower checks, which also compare the
 hinting options with the Fira Code checkout.
+
+[![FontBakery checks](https://img.shields.io/badge/checks-FontBakery-245D99)](https://github.com/fonttools/fontbakery)
+[![HarfBuzz shaping](https://img.shields.io/badge/shaping-HarfBuzz-245D99)](https://github.com/harfbuzz/uharfbuzz)
 
 Keep temporary font edits in `workbench`. Changes to the warehouse fonts become persistent inputs
 to later builds. Build outputs with matching filenames are replaced.
@@ -206,3 +213,10 @@ To obtain and retain the right to use this work, you incur the cost of attributi
 [Source Han Code JP]: https://github.com/adobe-fonts/source-han-code-jp
 
 [preview]: .github/font-preview.svg
+
+<!-- ZIP badge icon: Primer Octicons file-zip; source and license in .github/zip-icon.svg and .github/zip-icon.LICENSE. -->
+[zip-japan]: https://img.shields.io/badge/-Japan-orange?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMy41IDEuNzV2MTEuNWMwIC4wOS4wNDguMTczLjEyNi4yMTdhLjc1Ljc1IDAgMCAxLS43NTIgMS4yOThBMS43NDggMS43NDggMCAwIDEgMiAxMy4yNVYxLjc1QzIgLjc4NCAyLjc4NCAwIDMuNzUgMGg1LjU4NmMuNDY0IDAgLjkwOS4xODUgMS4yMzcuNTEzbDIuOTE0IDIuOTE0Yy4zMjkuMzI4LjUxMy43NzMuNTEzIDEuMjM3djguNTg2QTEuNzUgMS43NSAwIDAgMSAxMi4yNSAxNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC41YS4yNS4yNSAwIDAgMCAuMjUtLjI1VjQuNjY0YS4yNS4yNSAwIDAgMC0uMDczLS4xNzdMOS41MTMgMS41NzNhLjI1LjI1IDAgMCAwLS4xNzctLjA3M0g3LjI1YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC0zYS4yNS4yNSAwIDAgMC0uMjUuMjVabTMuNzUgOC43NWguNWMuOTY2IDAgMS43NS43ODQgMS43NSAxLjc1djNhLjc1Ljc1IDAgMCAxLS43NS43NWgtMi41YS43NS43NSAwIDAgMS0uNzUtLjc1di0zYzAtLjk2Ni43ODQtMS43NSAxLjc1LTEuNzVaTTYgNS4yNWEuNzUuNzUgMCAwIDEgLjc1LS43NWguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA2IDUuMjVabS43NSAyLjI1aC41YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41Wk04IDYuNzVBLjc1Ljc1IDAgMCAxIDguNzUgNmguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA4IDYuNzVaTTguNzUgM2guNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41YS43NS43NSAwIDAgMSAwLTEuNVpNOCA5Ljc1QS43NS43NSAwIDAgMSA4Ljc1IDloLjVhLjc1Ljc1IDAgMCAxIDAgMS41aC0uNUEuNzUuNzUgMCAwIDEgOCA5Ljc1Wm0tMSAyLjV2Mi4yNWgxdi0yLjI1YS4yNS4yNSAwIDAgMC0uMjUtLjI1aC0uNWEuMjUuMjUgMCAwIDAtLjI1LjI1WiIvPjwvc3ZnPg%3D%3D
+[zip-korea]: https://img.shields.io/badge/-Korea-orange?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMy41IDEuNzV2MTEuNWMwIC4wOS4wNDguMTczLjEyNi4yMTdhLjc1Ljc1IDAgMCAxLS43NTIgMS4yOThBMS43NDggMS43NDggMCAwIDEgMiAxMy4yNVYxLjc1QzIgLjc4NCAyLjc4NCAwIDMuNzUgMGg1LjU4NmMuNDY0IDAgLjkwOS4xODUgMS4yMzcuNTEzbDIuOTE0IDIuOTE0Yy4zMjkuMzI4LjUxMy43NzMuNTEzIDEuMjM3djguNTg2QTEuNzUgMS43NSAwIDAgMSAxMi4yNSAxNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC41YS4yNS4yNSAwIDAgMCAuMjUtLjI1VjQuNjY0YS4yNS4yNSAwIDAgMC0uMDczLS4xNzdMOS41MTMgMS41NzNhLjI1LjI1IDAgMCAwLS4xNzctLjA3M0g3LjI1YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC0zYS4yNS4yNSAwIDAgMC0uMjUuMjVabTMuNzUgOC43NWguNWMuOTY2IDAgMS43NS43ODQgMS43NSAxLjc1djNhLjc1Ljc1IDAgMCAxLS43NS43NWgtMi41YS43NS43NSAwIDAgMS0uNzUtLjc1di0zYzAtLjk2Ni43ODQtMS43NSAxLjc1LTEuNzVaTTYgNS4yNWEuNzUuNzUgMCAwIDEgLjc1LS43NWguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA2IDUuMjVabS43NSAyLjI1aC41YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41Wk04IDYuNzVBLjc1Ljc1IDAgMCAxIDguNzUgNmguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA4IDYuNzVaTTguNzUgM2guNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41YS43NS43NSAwIDAgMSAwLTEuNVpNOCA5Ljc1QS43NS43NSAwIDAgMSA4Ljc1IDloLjVhLjc1Ljc1IDAgMCAxIDAgMS41aC0uNUEuNzUuNzUgMCAwIDEgOCA5Ljc1Wm0tMSAyLjV2Mi4yNWgxdi0yLjI1YS4yNS4yNSAwIDAgMC0uMjUtLjI1aC0uNWEuMjUuMjUgMCAwIDAtLjI1LjI1WiIvPjwvc3ZnPg%3D%3D
+[zip-simplified]: https://img.shields.io/badge/-Simplified_Chinese-orange?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMy41IDEuNzV2MTEuNWMwIC4wOS4wNDguMTczLjEyNi4yMTdhLjc1Ljc1IDAgMCAxLS43NTIgMS4yOThBMS43NDggMS43NDggMCAwIDEgMiAxMy4yNVYxLjc1QzIgLjc4NCAyLjc4NCAwIDMuNzUgMGg1LjU4NmMuNDY0IDAgLjkwOS4xODUgMS4yMzcuNTEzbDIuOTE0IDIuOTE0Yy4zMjkuMzI4LjUxMy43NzMuNTEzIDEuMjM3djguNTg2QTEuNzUgMS43NSAwIDAgMSAxMi4yNSAxNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC41YS4yNS4yNSAwIDAgMCAuMjUtLjI1VjQuNjY0YS4yNS4yNSAwIDAgMC0uMDczLS4xNzdMOS41MTMgMS41NzNhLjI1LjI1IDAgMCAwLS4xNzctLjA3M0g3LjI1YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC0zYS4yNS4yNSAwIDAgMC0uMjUuMjVabTMuNzUgOC43NWguNWMuOTY2IDAgMS43NS43ODQgMS43NSAxLjc1djNhLjc1Ljc1IDAgMCAxLS43NS43NWgtMi41YS43NS43NSAwIDAgMS0uNzUtLjc1di0zYzAtLjk2Ni43ODQtMS43NSAxLjc1LTEuNzVaTTYgNS4yNWEuNzUuNzUgMCAwIDEgLjc1LS43NWguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA2IDUuMjVabS43NSAyLjI1aC41YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41Wk04IDYuNzVBLjc1Ljc1IDAgMCAxIDguNzUgNmguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA4IDYuNzVaTTguNzUgM2guNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41YS43NS43NSAwIDAgMSAwLTEuNVpNOCA5Ljc1QS43NS43NSAwIDAgMSA4Ljc1IDloLjVhLjc1Ljc1IDAgMCAxIDAgMS41aC0uNUEuNzUuNzUgMCAwIDEgOCA5Ljc1Wm0tMSAyLjV2Mi4yNWgxdi0yLjI1YS4yNS4yNSAwIDAgMC0uMjUtLjI1aC0uNWEuMjUuMjUgMCAwIDAtLjI1LjI1WiIvPjwvc3ZnPg%3D%3D
+[zip-taiwan]: https://img.shields.io/badge/-Taiwan-orange?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMy41IDEuNzV2MTEuNWMwIC4wOS4wNDguMTczLjEyNi4yMTdhLjc1Ljc1IDAgMCAxLS43NTIgMS4yOThBMS43NDggMS43NDggMCAwIDEgMiAxMy4yNVYxLjc1QzIgLjc4NCAyLjc4NCAwIDMuNzUgMGg1LjU4NmMuNDY0IDAgLjkwOS4xODUgMS4yMzcuNTEzbDIuOTE0IDIuOTE0Yy4zMjkuMzI4LjUxMy43NzMuNTEzIDEuMjM3djguNTg2QTEuNzUgMS43NSAwIDAgMSAxMi4yNSAxNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC41YS4yNS4yNSAwIDAgMCAuMjUtLjI1VjQuNjY0YS4yNS4yNSAwIDAgMC0uMDczLS4xNzdMOS41MTMgMS41NzNhLjI1LjI1IDAgMCAwLS4xNzctLjA3M0g3LjI1YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC0zYS4yNS4yNSAwIDAgMC0uMjUuMjVabTMuNzUgOC43NWguNWMuOTY2IDAgMS43NS43ODQgMS43NSAxLjc1djNhLjc1Ljc1IDAgMCAxLS43NS43NWgtMi41YS43NS43NSAwIDAgMS0uNzUtLjc1di0zYzAtLjk2Ni43ODQtMS43NSAxLjc1LTEuNzVaTTYgNS4yNWEuNzUuNzUgMCAwIDEgLjc1LS43NWguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA2IDUuMjVabS43NSAyLjI1aC41YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41Wk04IDYuNzVBLjc1Ljc1IDAgMCAxIDguNzUgNmguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA4IDYuNzVaTTguNzUgM2guNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41YS43NS43NSAwIDAgMSAwLTEuNVpNOCA5Ljc1QS43NS43NSAwIDAgMSA4Ljc1IDloLjVhLjc1Ljc1IDAgMCAxIDAgMS41aC0uNUEuNzUuNzUgMCAwIDEgOCA5Ljc1Wm0tMSAyLjV2Mi4yNWgxdi0yLjI1YS4yNS4yNSAwIDAgMC0uMjUtLjI1aC0uNWEuMjUuMjUgMCAwIDAtLjI1LjI1WiIvPjwvc3ZnPg%3D%3D
+[zip-hongkong]: https://img.shields.io/badge/-Hong_Kong-orange?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMy41IDEuNzV2MTEuNWMwIC4wOS4wNDguMTczLjEyNi4yMTdhLjc1Ljc1IDAgMCAxLS43NTIgMS4yOThBMS43NDggMS43NDggMCAwIDEgMiAxMy4yNVYxLjc1QzIgLjc4NCAyLjc4NCAwIDMuNzUgMGg1LjU4NmMuNDY0IDAgLjkwOS4xODUgMS4yMzcuNTEzbDIuOTE0IDIuOTE0Yy4zMjkuMzI4LjUxMy43NzMuNTEzIDEuMjM3djguNTg2QTEuNzUgMS43NSAwIDAgMSAxMi4yNSAxNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC41YS4yNS4yNSAwIDAgMCAuMjUtLjI1VjQuNjY0YS4yNS4yNSAwIDAgMC0uMDczLS4xNzdMOS41MTMgMS41NzNhLjI1LjI1IDAgMCAwLS4xNzctLjA3M0g3LjI1YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41aC0zYS4yNS4yNSAwIDAgMC0uMjUuMjVabTMuNzUgOC43NWguNWMuOTY2IDAgMS43NS43ODQgMS43NSAxLjc1djNhLjc1Ljc1IDAgMCAxLS43NS43NWgtMi41YS43NS43NSAwIDAgMS0uNzUtLjc1di0zYzAtLjk2Ni43ODQtMS43NSAxLjc1LTEuNzVaTTYgNS4yNWEuNzUuNzUgMCAwIDEgLjc1LS43NWguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA2IDUuMjVabS43NSAyLjI1aC41YS43NS43NSAwIDAgMSAwIDEuNWgtLjVhLjc1Ljc1IDAgMCAxIDAtMS41Wk04IDYuNzVBLjc1Ljc1IDAgMCAxIDguNzUgNmguNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41QS43NS43NSAwIDAgMSA4IDYuNzVaTTguNzUgM2guNWEuNzUuNzUgMCAwIDEgMCAxLjVoLS41YS43NS43NSAwIDAgMSAwLTEuNVpNOCA5Ljc1QS43NS43NSAwIDAgMSA4Ljc1IDloLjVhLjc1Ljc1IDAgMCAxIDAgMS41aC0uNUEuNzUuNzUgMCAwIDEgOCA5Ljc1Wm0tMSAyLjV2Mi4yNWgxdi0yLjI1YS4yNS4yNSAwIDAgMC0uMjUtLjI1aC0uNWEuMjUuMjUgMCAwIDAtLjI1LjI1WiIvPjwvc3ZnPg%3D%3D
