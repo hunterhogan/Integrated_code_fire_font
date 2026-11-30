@@ -15,12 +15,12 @@ dependencies = [
   "fontmake[autohint]>=3.11.1",
   "fonttools>=4.61.1",
   "glyphslib>=6.15.0",
-  "hunterMakesPy>=0.8.1",
+  "hunterMakesPy>=0.10.2",
   "more-itertools>=11.1.0",
   "tqdm>=4.67.3",
   "types-tqdm",
   "uharfbuzz>=0.57.0",
-  "z0z-tools>=3.2.4",
+  "z0z-tools>=4.1.2",
 ]
 
 [project.urls]
@@ -77,7 +77,45 @@ line-length = 140
 
 # === DO_NOT_EDIT: path-sync hunterhogan ===
 [tool.ruff.lint]
-allowed-confusables = ["–", "’", "′", "×", "−", "∖", "∗", "∣", "∨", "∪", "∼", "⊗", "ℂ", "ℋ", "ℒ", "ℓ", "ℕ", "ℙ", "ℚ", "ℝ", "ℤ", "ℰ", "ℱ", "𝒪", "𝒮", "𝔼", "𝕀", "𝟙", "α", "Β", "γ", "ι", "Κ", "ν", "ο", "ρ", "σ"]
+allowed-confusables = [
+  "–",
+  "’",
+  "′",
+  "×",
+  "−",
+  "∖",
+  "∗",
+  "∣",
+  "∨",
+  "∪",
+  "∼",
+  "⊗",
+  "ℂ",
+  "ℋ",
+  "ℒ",
+  "ℓ",
+  "ℕ",
+  "ℙ",
+  "ℚ",
+  "ℝ",
+  "ℤ",
+  "ℰ",
+  "ℱ",
+  "𝒪",
+  "𝒮",
+  "𝔼",
+  "𝕀",
+  "𝟙",
+  "α",
+  "Β",
+  "γ",
+  "ι",
+  "Κ",
+  "ν",
+  "ο",
+  "ρ",
+  "σ",
+]
 future-annotations = true
 ignore = [
   # ====== Linters ===========
