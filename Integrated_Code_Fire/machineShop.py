@@ -13,6 +13,8 @@ Functions
 		Combine prepared TrueType fonts into one open font.
 	machinistModifiesSideBearings
 		Center each CJK glyph in a full-width or half-width cell of an open font.
+	machinistRemovesFeatures
+		Remove features from the layout tables of an open font.
 	machinistSortsFeatureRecords
 		Sort the feature records of the layout tables of an open font by feature tag.
 	machinistSubsetsCID
@@ -28,8 +30,10 @@ from fontTools.ttLib import scaleUpem, TTFont
 from humpy_cytoolz import keyfilter
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import headFlagsHinting, settingsPackage
-from Integrated_Code_Fire.archivist import archivistMakesUnicodesCJK
-from operator import attrgetter
+from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodesCJK
+from itertools import chain
+from more_itertools import consume
+from operator import attrgetter, methodcaller
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -37,6 +41,7 @@ if TYPE_CHECKING:
 	from fontTools.cffLib import CharStrings, PrivateDict
 	from fontTools.misc.psCharStrings import T2CharString
 	from fontTools.ttLib.tables import otTables
+	from fontTools.ttLib.tables.DefaultTable import DefaultTable
 	from fontTools.ttLib.ttGlyphSet import _TTGlyphSet
 	from pathlib import Path
 	from typing import Literal
@@ -64,9 +69,11 @@ def machinistSubsetsCID(pathFilename: Path, unicodesWestern: Iterable[int], subs
 	See Also
 	--------
 	`Integrated_Code_Fire.archivist.archivistMakesUnicodesCJK`
-		Select the retained code points from the font's own character map.
+		Select the retained code points from the font's own character map and vertical glyph forms.
 	`machinistModifiesSideBearings`
 		Inspect the horizontal spacing adjustment applied after subsetting.
+	`machinistRemovesFeatures`
+		Inspect the removal of the vertical features before subsetting.
 
 	Character Selection
 	-------------------
@@ -74,9 +81,14 @@ def machinistSubsetsCID(pathFilename: Path, unicodesWestern: Iterable[int], subs
 	requests the remaining code points. The subset therefore omits every excluded code point, even
 	one whose glyph a retained code point shares, and even one that a closure of the subsetter, such
 	as the bidi mirroring closure, would otherwise add.
+
+	The vertical features are also removed before subsetting. Otherwise, the subsetter would retain
+	each vertical glyph form that a vertical feature substitutes for a retained glyph.
 	"""
 	ttFont: TTFont = TTFont(pathFilename)
-	unicodesCJK: frozenset[int] = archivistMakesUnicodesCJK(ttFont['cmap'].buildReversed(), unicodesWestern)
+	unicodesCJK: frozenset[int] = archivistMakesUnicodesCJK(ttFont['cmap'].buildReversed(), unicodesWestern
+		, archivistGetsGlyphNamesVerticalOnly(ttFont))
+	machinistRemovesFeatures(ttFont, settingsPackage.featureTagsVertical)
 	# NOTE The bidi mirroring closure of `subset.Subsetter` adds the mirror of each requested code point that the font maps,
 	# such as U+2245 for U+224C. A code point that the font no longer maps cannot return.
 	for cmapSubtable in ttFont['cmap'].tables:
@@ -166,6 +178,28 @@ def machinistMergesTTFFonts(*pathFilenamesFonts: Path) -> TTFont:
 		ttFont['head'].flags = (ttFont['head'].flags & ~headFlagsHinting) | (ttFontFirst['head'].flags & headFlagsHinting)
 	machinistSortsFeatureRecords(ttFont)
 	return ttFont
+
+def machinistRemovesFeatures(ttFont: TTFont, featureTags: frozenset[str]) -> None:
+	"""Remove features from the `GSUB` and `GPOS` tables of an open font.
+
+	(AI generated docstring)
+
+	Parameters
+	----------
+	ttFont : TTFont
+		Open font with `GSUB` and `GPOS` tables.
+	featureTags : frozenset[str]
+		Tags of the features to remove from both tables.
+
+	Input Mutation
+	--------------
+	The features are removed for every script and language. The lookups and glyphs that only these
+	features use remain until the font is subset. The font remains open and is not saved.
+	"""
+	layoutTables: tuple[DefaultTable, ...] = (ttFont['GSUB'], ttFont['GPOS'])
+	featureTagsFont: frozenset[str] = frozenset(map(attrgetter('FeatureTag')
+		, chain.from_iterable(map(attrgetter('table.FeatureList.FeatureRecord'), layoutTables))))
+	consume(map(methodcaller('subset_feature_tags', featureTagsFont - featureTags), layoutTables))
 
 def machinistSortsFeatureRecords(ttFont: TTFont) -> None:
 	"""Sort the feature records of the `GSUB` and `GPOS` tables of an open font by feature tag.

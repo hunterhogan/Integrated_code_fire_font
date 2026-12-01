@@ -27,16 +27,15 @@ Functions
 from __future__ import annotations
 
 from concurrent.futures import as_completed, Future, ProcessPoolExecutor
+from contextlib import closing
+from dulwich.client import get_transport_and_path
+from humpy_cytoolz import compose_left
 from Integrated_Code_Fire import LocaleIn, lookupRepositoryURL, settingsPackage, WeightIn
 from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsWeights
 from pathlib import Path
 from tqdm import tqdm
 from typing import TYPE_CHECKING
 from zipfile import ZIP_DEFLATED, ZipFile
-
-#=SIN= `subprocess`: cloning a repository requires the `git` command line.
-# ruff: ignore[suspicious-subprocess-import]
-import subprocess
 
 if TYPE_CHECKING:
 	from collections.abc import Iterable
@@ -139,12 +138,15 @@ def valetClonesRepository(pathRepository: Path) -> Path:
 
 	File Creation
 	-------------
-	A missing checkout is cloned without its history. An existing checkout is neither updated nor
-	otherwise changed.
+	A missing checkout is cloned without its history or tags. An existing checkout is neither
+	updated nor otherwise changed. Cloning does not need a Git installation.
 	"""
 	if not pathRepository.exists():
-		# ruff: ignore[start-process-with-partial-path]
-		subprocess.run(['git', 'clone', '--depth', '1', lookupRepositoryURL[pathRepository.name], str(pathRepository)], check=True)
+		client, path = get_transport_and_path(lookupRepositoryURL[pathRepository.name])
+		with closing(client), tqdm(bar_format='{desc}', leave=False) as tqdmFetch:
+			client.clone(path, str(pathRepository), depth=1, ref_prefix=[b'HEAD', b'refs/heads/'], protocol_version=2
+				, origin_url=lookupRepositoryURL[pathRepository.name]
+				, progress=compose_left(bytes.decode, str.strip, tqdmFetch.set_description_str)).close()
 	return pathRepository
 
 def valetCopiesToWorkbench(listPathFilenames: Iterable[Path] | None = None, pathRoot: PurePath | None = None, theGlob: str = '*.*') -> frozenset[Path]:

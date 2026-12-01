@@ -24,11 +24,6 @@ machineShop
 qualityControl
 	Check prepared, subset, and merged fonts during and after the build.
 
-Subpackages
------------
-dataCenter
-	Supply character selections and CJK glyph exclusions.
-
 Contents
 --------
 Types

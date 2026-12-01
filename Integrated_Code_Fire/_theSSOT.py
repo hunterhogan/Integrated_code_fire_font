@@ -27,6 +27,8 @@ Settings
 		Select the FontBakery checks for merged fonts.
 	boxOfCheckIDsMergedHARDCODED
 		Supply the FontBakery checks of merging, metadata, hinting, and font validity.
+	featureTagsVerticalHARDCODED
+		Supply the tags of the vertical features omitted from CJK fonts.
 	fontVersion
 		Provide the font version used by the active configuration.
 	fontVersionHARDCODED
@@ -100,6 +102,7 @@ blocksExcludeHARDCODED: tuple[tuple[str, str], ...] = (
 	('Miscellaneous Technical', 'Supplemental Punctuation'),
 	('Alphabetic Presentation Forms', 'Alphabetic Presentation Forms'),
 )
+featureTagsVerticalHARDCODED: frozenset[str] = frozenset(['vert', 'vrt2'])
 # NOTE The fullwidth forms of the ASCII characters `!` through `~`.
 unicodesExcludeHARDCODED: frozenset[int] = frozenset(range(ord('\N{FULLWIDTH EXCLAMATION MARK}'), ord('\N{FULLWIDTH TILDE}') + inclusive))
 
@@ -112,7 +115,7 @@ languagesHARDCODED: dict[str, str] = {
 }
 
 subsetOptionsHARDCODED: subset.Options = subset.Options(
-	drop_tables=['vhea', 'vmtx', 'VORG', 'vert', 'vrt2'],
+	drop_tables=['vhea', 'vmtx', 'VORG'],
 	glyph_names=False,
 	layout_features='*',
 	name_IDs='',
@@ -174,6 +177,9 @@ class PackageSettings(humpy_PackageSettings):
 		Unicode code points mapped to existing western glyph names during preparation. Each new
 		configuration receives its own dictionary. The active configuration maps U+22EF to
 		`"ellipsis"`.
+	featureTagsVertical : frozenset[str] = frozenset(['vert', 'vrt2'])
+		Tags of the vertical features. The CJK font does not contribute these features or the code
+		points of the glyphs that they substitute.
 	fontFamily : str = 'Integrated Code 火'
 		Family name used to construct installed font names.
 	fontVersion : float = errorL33T
@@ -214,6 +220,7 @@ class PackageSettings(humpy_PackageSettings):
 	achVendID: Final[str] = '1INT'
 	blocksExclude: tuple[tuple[str, str], ...] = blocksExcludeHARDCODED
 	cmapUpdates: dict[int, str] = dataclasses.field(default_factory=dict[int, str])
+	featureTagsVertical: frozenset[str] = featureTagsVerticalHARDCODED
 	fontFamily: Final[str] = 'Integrated Code 火'
 	fontVersion: float = errorL33T
 	languages: dict[str, str] = dataclasses.field(default_factory=languagesHARDCODED.copy)

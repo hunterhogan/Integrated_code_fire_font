@@ -95,8 +95,8 @@ With western glyphs.
 1. Clone this repository into the same parent directory as your other font checkouts (see below).
    If you have not cloned a repository before, GitHub explains how in
    [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository).
-2. Install [Python](https://www.python.org/downloads/) 3.14 or later. The virtual environment in the
-   next step must use Python 3.14 or later, or the installation stops.
+2. Install [Python](https://www.python.org/downloads/) 3.14. The virtual environment in the next step must
+   use Python 3.14, or the installation stops.
 3. Create a virtual environment and install the dependencies, with VS Code or from a terminal.
 
    **VS Code.** Open `.vscode/Integrated_Code_Fire.code-workspace` with **File > Open Workspace from
@@ -131,9 +131,10 @@ the inputs you are changing.
    `warehouse/western` or `warehouse/scaled`; CJK subsets are prepared under `warehouse/CID`.
    Each CJK subset keeps the characters of its own character map except those excluded:
    characters that the western fonts map, the Unicode blocks in `blocksExclude`, the characters
-   in `unicodesExclude`, and the vertical glyph forms in
-   [dataCenter/AdobeHan.py](Integrated_Code_Fire/dataCenter/AdobeHan.py). Change an
-   exclusion in [_theSSOT.py](Integrated_Code_Fire/_theSSOT.py).
+   in `unicodesExclude`, and the vertical glyph forms. The build finds the vertical glyph forms
+   in the CJK font's own `featureTagsVertical` features, then removes those features so that the
+   subset does not keep the glyphs. Change an exclusion in
+   [_theSSOT.py](Integrated_Code_Fire/_theSSOT.py).
 2. **Merging and packaging.** Run `python Integrated_Code_Fire/go.py` with the prepared warehouse
    inputs. The active configuration selects five locales and six upright weights. Merged fonts
    are written to `workbench/fonts`, locale ZIP archives are written to `assets`, and temporary

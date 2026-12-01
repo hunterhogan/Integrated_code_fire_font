@@ -24,6 +24,8 @@ Font-construction functions
 	make_afdkoOptions
 		Select source files and locale options for CID font compilation.
 Character selection functions
+	archivistGetsGlyphNamesVerticalOnly
+		Obtain the names of the vertical glyph forms in an open font.
 	archivistGetsUnicodes
 		Obtain the code points that a font maps.
 	archivistMakesRangeBlocks
@@ -35,16 +37,17 @@ from __future__ import annotations
 
 from fontTools.ttLib import newTable, TTFont
 from fontTools.unicodedata import Blocks
-from humpy_cytoolz import complement, keyfilter
+from humpy_cytoolz import complement, compose, keyfilter
 from hunterMakesPy.semiotics import ansiColor, ansiColorReset
 from Integrated_Code_Fire import LocaleIn, settingsPackage, WeightIn
-from Integrated_Code_Fire.dataCenter.AdobeHan import cidsVerticalOnly
 from itertools import chain, starmap
+from operator import attrgetter, methodcaller
 from typing import Literal, TYPE_CHECKING
 import sys
 
 if TYPE_CHECKING:
 	from collections.abc import Iterable, Mapping
+	from fontTools.ttLib.tables import otTables
 	from fontTools.ttLib.tables._n_a_m_e import NameRecord, table__n_a_m_e
 	from pathlib import Path
 
@@ -300,6 +303,37 @@ def make_afdkoOptions(pathRoot: Path, fontFamilyCID: str = 'SourceHanMono', loca
 
 #======== Character selection functions ========
 
+def archivistGetsGlyphNamesVerticalOnly(ttFont: TTFont) -> frozenset[str]:
+	"""Obtain the names of the vertical glyph forms in an open font.
+
+	(AI generated docstring)
+
+	You can use the names to exclude vertical glyph forms from a horizontal font. A vertical glyph
+	form is a glyph that a feature in `settingsPackage.featureTagsVertical` substitutes for another
+	glyph.
+
+	Parameters
+	----------
+	ttFont : TTFont
+		Open font whose `GSUB` table defines the vertical features with single substitutions, as
+		Source Han Mono does.
+
+	Returns
+	-------
+	glyphNamesVerticalOnly : frozenset[str]
+		Names of the vertical glyph forms for every script and language of the font.
+
+	See Also
+	--------
+	`archivistMakesUnicodesCJK`
+		Exclude the code points of the vertical glyph forms.
+	"""
+	table: otTables.GSUB = ttFont['GSUB'].table
+	boxOf次Lookup: frozenset[int] = frozenset(chain.from_iterable(map(attrgetter('Feature.LookupListIndex')
+		, filter(compose(settingsPackage.featureTagsVertical.__contains__, attrgetter('FeatureTag')), table.FeatureList.FeatureRecord))))
+	return frozenset(chain.from_iterable(map(compose(methodcaller('values'), attrgetter('mapping'))
+		, chain.from_iterable(map(compose(attrgetter('SubTable'), table.LookupList.Lookup.__getitem__), boxOf次Lookup)))))
+
 def archivistGetsUnicodes(pathFilename: Path) -> frozenset[int]:
 	"""Obtain the code points that a font maps.
 
@@ -342,7 +376,7 @@ def archivistMakesRangeBlocks(blockFirst: str, blockLast: str) -> range:
 	"""
 	return range(Blocks.RANGES[Blocks.VALUES.index(blockFirst)], Blocks.RANGES[Blocks.VALUES.index(blockLast) + 1])
 
-def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicodesWestern: Iterable[int]) -> frozenset[int]:
+def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicodesWestern: Iterable[int], glyphNamesVerticalOnly: frozenset[str]) -> frozenset[int]:
 	"""Select the code points that a CJK font contributes to a merged font.
 
 	(AI generated docstring)
@@ -354,18 +388,20 @@ def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicode
 		`TTFont['cmap'].buildReversed()`.
 	unicodesWestern : Iterable[int]
 		Code points of the western fonts. The western font supplies these characters.
+	glyphNamesVerticalOnly : frozenset[str]
+		Names of the vertical glyph forms of the CJK font, as from
+		`archivistGetsGlyphNamesVerticalOnly`.
 
 	Returns
 	-------
 	unicodesCJK : frozenset[int]
 		Code points of the CJK font, except code points that the western fonts map, code points in
 		`settingsPackage.blocksExclude` and `settingsPackage.unicodesExclude`, and code points of
-		glyphs in `cidsVerticalOnly`.
+		glyphs in `glyphNamesVerticalOnly`.
 	"""
 	unicodesExclude: frozenset[int] = frozenset(chain(unicodesWestern
 		, settingsPackage.unicodesExclude
 		, chain.from_iterable(starmap(archivistMakesRangeBlocks, settingsPackage.blocksExclude))))
-	glyphNamesVerticalOnly: frozenset[str] = frozenset(map('cid{:05d}'.format, cidsVerticalOnly))
 	return frozenset(chain.from_iterable(keyfilter(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude
 
 # TODO What is the role of `archivistUpdatesFontFileMetadata` now?
