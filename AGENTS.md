@@ -1,6 +1,6 @@
-# Integrated_Code_Fire local knowledge base
+# Integrated_Code_Fire
 
-Use this index with the local knowledge base reference in the shared `upstream-contributions` skill. Font pipeline, release artifacts, and linked typing sources.
+The font pipeline, font source repositories, cloud sessions, release artifacts, and linked typing sources. This file is public.
 
 ## Font assembly and QA
 
@@ -21,10 +21,19 @@ Use this index with the local knowledge base reference in the shared `upstream-c
 
 - `.claude/sessionStart.sh` runs when a cloud session starts and does nothing on other computers. It installs the project in editable mode in `.venv` with the `cloud` dependency group (`ruff`, `ty`, `pyrefly`, and others), then links `typings` to a clone of `stubFileNotFound`. The group installs nothing on Windows, where these are uv tools. The editable install matters: `pathRoot` is the directory that contains the package.
 - A session with several repositories, or a thread in a claude.ai Project, does not run the hook. Run `CLAUDE_CODE_REMOTE=true bash .claude/sessionStart.sh`, then `source .venv/bin/activate`.
-- AFDKO has no Linux wheel for Python 3.14, so the first installation compiles it.
+- On 2026-11-30, in a cloud session on this setup, the hook finished in under 2 minutes. AFDKO has no Linux wheel for Python 3.14, so the hook compiles it. `ruff`, `ty`, and `pyrefly` passed, all three repositories were cloned (Source Han Mono took 4 minutes and used 5 GB), and Source Han Mono Japan Regular compiled. Cloning this repository took 3 minutes.
 - `gh pr` and `gh issue` fail in the cloud because they use GraphQL. Use `gh api repos/hunterhogan/Integrated_code_fire_font/...`.
-- **Skills** are in the `skills` subfolder of the `agents` folder, which Hunter's computer shares through the Claude desktop app. With the tools for his computer, ask for that folder, then read each skill that applies, and its references, before working. Read other files in `agents` when they apply. Save skill edits in that folder. Do not copy skills into this public repository, and do not download them with a token or a shared link. If the folder can't be reached, say so before working.
-- **Work on Hunter's computer**, such as pulling merged changes into `C:\apps\Integrated_Code_Fire`, belongs in a Claude session there, because that session has his Git login. In a claude.ai Project, start a thread on his computer in this folder. The device shell runs in a separate Linux environment without his Git login, so do not use it for Git. Before pulling, check for uncommitted changes and use `git pull --ff-only github main`. Do the work rather than giving Hunter commands to run. If his computer can't be reached, say so.
+- **Skills** are in the `skills` subfolder of the `agents` folder on Hunter's computer. If you have tools for his computer, ask for that folder, read each skill that applies, and its references, before working, and save skill edits there. Read other files in `agents` when they apply. A session that runs on his computer loads the skills by itself. Not every cloud session has tools for his computer: a scheduled one did not on 2026-11-30. If you can't reach the skills, say so before working. Do not copy them into this public repository, and do not download them with a token or a shared link.
+- **Work on Hunter's computer**, such as pulling merged changes, belongs in a Claude session in `C:\apps`, not in the device shell, which runs in a separate Linux environment. Remote Control can start that session while the Claude desktop app is open and shares the folder. In a claude.ai Project, start a thread on his computer. A scheduled task can also run in that folder's environment (tested on 2026-11-30). Do the work rather than giving Hunter commands to run. If his computer can't be reached, say so.
+- **To pull there without a login,** first check that `main` is checked out and that there are no uncommitted changes, then run these in Git Bash. Reading this public repository over HTTPS does not need Proton Pass to be unlocked. His Git settings change HTTPS to SSH, which does, so the first command ignores them:
+
+  ```bash
+  cd /c/apps/Integrated_Code_Fire
+  GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch https://github.com/hunterhogan/Integrated_code_fire_font.git main
+  git merge --ff-only FETCH_HEAD
+  ```
+
+  Pushing from there needs Proton Pass to be open and unlocked. If a push fails with `Permission denied (publickey)`, say so.
 
 ## Local artifacts and stubs
 
