@@ -13,6 +13,8 @@ Functions
 		Create one release archive for each active locale.
 	packerMakesAssetsLocale
 		Create a release archive for one locale.
+	valetClonesRepository
+		Clone a font source repository that is not on this computer.
 	valetCopiesToWorkbench
 		Copy selected files to the workbench font directory.
 	valetGetsWesternFontPathFilename
@@ -25,7 +27,10 @@ Functions
 from __future__ import annotations
 
 from concurrent.futures import as_completed, Future, ProcessPoolExecutor
-from Integrated_Code_Fire import LocaleIn, settingsPackage, WeightIn
+from contextlib import closing
+from dulwich.client import get_transport_and_path
+from humpy_cytoolz import compose_left
+from Integrated_Code_Fire import LocaleIn, lookupRepositoryURL, settingsPackage, WeightIn
 from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsWeights
 from pathlib import Path
 from tqdm import tqdm
@@ -115,6 +120,34 @@ def packerMakesAssetsLocale(listPathFilenames: Iterable[Path], pathFilenameZIP: 
 
 	# Using a list makes it easy to add more assets in the future.
 	return frozenset([pathFilenameZIP])
+
+def valetClonesRepository(pathRepository: Path) -> Path:
+	"""Clone a font source repository that is not on this computer.
+
+	(AI generated docstring)
+
+	Parameters
+	----------
+	pathRepository : Path
+		Checkout directory. The directory name selects the URL from `lookupRepositoryURL`.
+
+	Returns
+	-------
+	pathRepository : Path
+		The same checkout directory.
+
+	File Creation
+	-------------
+	A missing checkout is cloned without its history or tags. An existing checkout is neither
+	updated nor otherwise changed. Cloning does not need a Git installation.
+	"""
+	if not pathRepository.exists():
+		client, path = get_transport_and_path(lookupRepositoryURL[pathRepository.name])
+		with closing(client), tqdm(bar_format='{desc}', leave=False) as tqdmFetch:
+			client.clone(path, str(pathRepository), depth=1, ref_prefix=[b'HEAD', b'refs/heads/'], protocol_version=2
+				, origin_url=lookupRepositoryURL[pathRepository.name]
+				, progress=compose_left(bytes.decode, str.strip, tqdmFetch.set_description_str)).close()
+	return pathRepository
 
 def valetCopiesToWorkbench(listPathFilenames: Iterable[Path] | None = None, pathRoot: PurePath | None = None, theGlob: str = '*.*') -> frozenset[Path]:
 	"""Copy selected files to the workbench font directory.

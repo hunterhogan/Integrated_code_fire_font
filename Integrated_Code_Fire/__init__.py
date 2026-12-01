@@ -24,11 +24,6 @@ machineShop
 qualityControl
 	Check prepared, subset, and merged fonts during and after the build.
 
-Subpackages
------------
-dataCenter
-	Supply character selections and CJK glyph exclusions.
-
 Contents
 --------
 Types
@@ -49,6 +44,8 @@ Settings
 		Select the `head.flags` bits that describe TrueType instructions.
 	headFlagsIntegerPPEM
 		Select the `head.flags` bit that forces integer ppem for hinted fonts.
+	lookupRepositoryURL
+		Map the directory name of each font source repository to its clone URL.
 	pathFilenameFiraCode_build_ttfDEFAULT
 		Locate the expected Fira Code TrueType build script.
 	pathFilenameFiraCodeGlyphsDEFAULT
@@ -69,7 +66,8 @@ from Integrated_Code_Fire._theTypes import LocaleIn as LocaleIn, WeightIn as Wei
 # isort: split
 from Integrated_Code_Fire._theSSOT import (
 	autohintOptionsDEFAULT as autohintOptionsDEFAULT, boxOfCheckIDsHinting as boxOfCheckIDsHinting, boxOfCheckIDsMerged as boxOfCheckIDsMerged,
-	headFlagsHinting as headFlagsHinting, headFlagsIntegerPPEM as headFlagsIntegerPPEM, PackageSettings as PackageSettings,
+	headFlagsHinting as headFlagsHinting, headFlagsIntegerPPEM as headFlagsIntegerPPEM, lookupRepositoryURL as lookupRepositoryURL,
+	PackageSettings as PackageSettings,
 	pathFilenameFiraCode_build_ttfDEFAULT as pathFilenameFiraCode_build_ttfDEFAULT,
 	pathFilenameFiraCodeGlyphsDEFAULT as pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT as pathRootAdobeHanDEFAULT,
 	settingsPackage as settingsPackage, subsetOptionsDEFAULT as subsetOptionsDEFAULT, textFiraCodeLigatures as textFiraCodeLigatures)
