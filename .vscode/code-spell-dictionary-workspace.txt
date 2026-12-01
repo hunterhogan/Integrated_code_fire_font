@@ -82,6 +82,7 @@ hsbw
 Iosevka
 Jamo
 JANG
+juliamono
 KANG
 Kangxi
 keepends
@@ -120,6 +121,7 @@ PPEM
 PPEMHARDCODED
 processedglyphs
 Prokopov
+publickey
 pyclipper
 pycparser
 rasterizers
