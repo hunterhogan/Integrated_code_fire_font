@@ -41,6 +41,8 @@ Settings
 		Supply bit 3 of `head.flags`.
 	languagesHARDCODED
 		Map locale labels to language tags for font metadata.
+	lookupRepositoryURL
+		Map the directory name of each font source repository to its clone URL.
 	pathFilenameFiraCode_build_ttfDEFAULT
 		Locate `FiraCode/script/build_ttf.sh` under the repository parent.
 	pathFilenameFiraCodeGlyphsDEFAULT
@@ -273,6 +275,12 @@ else:
 	pathRootRepositoriesDEFAULT = settingsPackage.pathRoot.parent
 
 pathRootRepositories: Path = pathRootRepositoriesDEFAULT
+
+lookupRepositoryURL: dict[str, str] = {
+	'FiraCode': 'https://github.com/hunterhogan/FiraCode.git',
+	'juliamono': 'https://github.com/cormullion/juliamono.git',
+	'source-han-mono': 'https://github.com/adobe-fonts/source-han-mono.git',
+}
 
 pathFilenameFiraCode_build_ttfDEFAULT: Path = pathRootRepositories / 'FiraCode' / 'script' / 'build_ttf.sh'
 pathFilenameFiraCodeGlyphsDEFAULT: Path = pathRootRepositories / 'FiraCode' / 'FiraCode.glyphs'

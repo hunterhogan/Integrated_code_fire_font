@@ -20,6 +20,8 @@ Functions
 
 from __future__ import annotations
 
+from Integrated_Code_Fire import pathRootAdobeHanDEFAULT
+from Integrated_Code_Fire.logistics import valetClonesRepository
 from pathlib import Path
 import argparse
 import json
@@ -52,9 +54,10 @@ class VerticalGlyphExtractor:
 		Parameters
 		----------
 		repo_root : Path
-			Source checkout. Omitted input and `None` use the directory containing this script.
+			Source checkout. Omitted input and `None` use `pathRootAdobeHanDEFAULT`, which is cloned
+			if it is missing.
 		"""
-		self.repo_root = Path(repo_root) if repo_root else Path(__file__).parent
+		self.repo_root = repo_root or valetClonesRepository(pathRootAdobeHanDEFAULT)
 		self.vertical_cids: set[int] = set()
 		self.glyph_classes: dict[str, set[int]] = {}
 

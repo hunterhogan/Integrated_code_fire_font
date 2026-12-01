@@ -39,7 +39,7 @@ from Integrated_Code_Fire import (
 	autohintOptionsDEFAULT, boxOfCheckIDsHinting, boxOfCheckIDsMerged, pathFilenameFiraCode_build_ttfDEFAULT, settingsPackage,
 	textFiraCodeLigatures)
 from Integrated_Code_Fire.archivist import archivistGetsUnicodes
-from Integrated_Code_Fire.logistics import valetGetsWesternFontPathFilename
+from Integrated_Code_Fire.logistics import valetClonesRepository, valetGetsWesternFontPathFilename
 from itertools import compress
 from operator import attrgetter, itemgetter, methodcaller, ne
 from ttfautohint.options import format_kwargs
@@ -287,6 +287,7 @@ if __name__ == '__main__':
 	listStatus: list[Status] = [PASS]
 
 	if doAutohintArguments:
+		valetClonesRepository(pathFilenameFiraCode_build_ttfDEFAULT.parents[1])
 		autohintArgumentsFiraCode: list[str] = inspectorParsesAutohintArguments(pathFilenameFiraCode_build_ttfDEFAULT.read_text(encoding='utf-8'))
 		autohintArguments: list[str] = format_kwargs(**autohintOptionsDEFAULT)
 		if frozenset(autohintArgumentsFiraCode) != frozenset(autohintArguments):

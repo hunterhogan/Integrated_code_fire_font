@@ -28,13 +28,12 @@ from Integrated_Code_Fire import (
 from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem
 from Integrated_Code_Fire.foundry import smithyCasts_afdko, smithyCastsFromGlyphs
 from Integrated_Code_Fire.logistics import (
-	valetCopiesToWorkbench, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench)
+	valetClonesRepository, valetCopiesToWorkbench, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench)
 from Integrated_Code_Fire.machineShop import machinistSubsetsCID
 from Integrated_Code_Fire.qualityControl import inspectorGradesAdvanceWidths, inspectorGradesCJK, inspectorGradesWestern
 from itertools import chain, product as CartesianProduct
 from more_itertools import consume
 from operator import attrgetter, methodcaller
-from pathlib import Path
 from tqdm import tqdm
 from ttfautohint import ttfautohint
 from typing import TYPE_CHECKING
@@ -42,6 +41,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
 	from collections.abc import Iterable
 	from fontTools import subset
+	from pathlib import Path
 	from ttfautohint.options import UserOptions
 
 def prepareGlyphs(listPathFilenamesTTFont: Iterable[Path], autohintOptions: UserOptions, *, CPUlimit: bool | float | int | None = 1) -> Iterable[Path]:
@@ -351,6 +351,7 @@ if __name__ == "__main__":
 	listPathFilenamesTTFont: Iterable[Path] = frozenset()
 
 	if doGlyphs:
+		valetClonesRepository(pathFilenameFiraCodeGlyphsDEFAULT.parent)
 		pathTTFont = smithyCastsFromGlyphs(pathFilenameFiraCodeGlyphsDEFAULT, 1, [fontFormat])
 		listPathFilenamesTTFont = pathTTFont.glob(f"*.{fontFormat}")
 		prepareGlyphs(listPathFilenamesTTFont, autohintOptionsDEFAULT, CPUlimit=CPUlimit)
@@ -358,9 +359,9 @@ if __name__ == "__main__":
 		pathTTFont = None
 
 	if doCID:
-		listPathFilenamesCID: frozenset[Path] = castCID(pathRootAdobeHanDEFAULT, theStyles=[None], CPUlimit=CPUlimit)
+		listPathFilenamesCID: frozenset[Path] = castCID(valetClonesRepository(pathRootAdobeHanDEFAULT), theStyles=[None], CPUlimit=CPUlimit)
 	else:
-		listPathFilenamesCID = frozenset(Path('/apps/Integrated_Code_Fire/workbench/SourceHanMono').glob('*.otf'))
+		listPathFilenamesCID = frozenset((settingsPackage.pathWorkbench / 'SourceHanMono').glob('*.otf'))
 
 	if doSubset:
 		listPathFilenamesWorkbench: frozenset[Path] = valetCopiesToWorkbench(listPathFilenamesCID)

@@ -1,7 +1,7 @@
 # path-sync copy -n hunterhogan
 [project]
 name = "Integrated_Code_Fire"
-version = "0.2.0"
+version = "0.3.0"
 description = "Integrated Code 火 is a monospaced programming font with CJK languages. | 简化字 | 日本 | 한국인 | 香港 | 台灣"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -29,6 +29,16 @@ Donate = "https://www.patreon.com/integrated"
 Homepage = "https://github.com/hunterhogan/Integrated_code_fire_font"
 Issues = "https://github.com/hunterhogan/Integrated_code_fire_font/issues"
 Repository = "https://github.com/hunterhogan/Integrated_code_fire_font.git"
+
+[dependency-groups]
+cloud = [
+  "isort ; sys_platform != 'win32'",
+  "pyrefly ; sys_platform != 'win32'",
+  "ruff ; sys_platform != 'win32'",
+  "tombi ; sys_platform != 'win32'",
+  "ty ; sys_platform != 'win32'",
+  "uv ; sys_platform != 'win32'",
+]
 
 [build-system]
 requires = ["setuptools>=77.0.3"]
@@ -77,45 +87,7 @@ line-length = 140
 
 # === DO_NOT_EDIT: path-sync hunterhogan ===
 [tool.ruff.lint]
-allowed-confusables = [
-  "–",
-  "’",
-  "′",
-  "×",
-  "−",
-  "∖",
-  "∗",
-  "∣",
-  "∨",
-  "∪",
-  "∼",
-  "⊗",
-  "ℂ",
-  "ℋ",
-  "ℒ",
-  "ℓ",
-  "ℕ",
-  "ℙ",
-  "ℚ",
-  "ℝ",
-  "ℤ",
-  "ℰ",
-  "ℱ",
-  "𝒪",
-  "𝒮",
-  "𝔼",
-  "𝕀",
-  "𝟙",
-  "α",
-  "Β",
-  "γ",
-  "ι",
-  "Κ",
-  "ν",
-  "ο",
-  "ρ",
-  "σ",
-]
+allowed-confusables = ["–", "’", "′", "×", "−", "∖", "∗", "∣", "∨", "∪", "∼", "⊗", "ℂ", "ℋ", "ℒ", "ℓ", "ℕ", "ℙ", "ℚ", "ℝ", "ℤ", "ℰ", "ℱ", "𝒪", "𝒮", "𝔼", "𝕀", "𝟙", "α", "Β", "γ", "ι", "Κ", "ν", "ο", "ρ", "σ"]
 future-annotations = true
 ignore = [
   # ====== Linters ===========
@@ -261,7 +233,7 @@ skip-magic-trailing-comma = true
 
 [tool.setuptools]
 packages = { find = {} }
-package-data = { Integrated_Code_Fire = ["*.cmd", "py.typed"] }
+package-data = { Integrated_Code_Fire = ["py.typed"] }
 
 # === DO_NOT_EDIT: path-sync hunterhogan ===
 [tool.tombi.format.rules]
