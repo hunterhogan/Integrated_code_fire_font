@@ -50,6 +50,9 @@ Fira Code supplies the western characters and programming features. Source Han M
 selected CJK characters, including regional ideograph forms, kana, and hangul. The font combines
 these sources with spacing adjusted for a two-cell CJK width.
 
+[JuliaMono] supplies additional one-cell math symbols, including operators, arrows, and mathematical
+alphabets such as `𝒳` and `𝕜`.
+
 Ligatures change how supported character combinations appear; the underlying text stays the same.
 Editors and terminals differ in their support for ligatures and OpenType features.
 
@@ -60,11 +63,12 @@ these locale archives.
 
 ## Font origins
 
-Integrated Code 火 brings together two branches of font development.
+Integrated Code 火 brings together these font projects.
 
 - [Fira Mono] → [Fira Code] → [Fira Code HH], the source used for the western fonts.
 - [Source Han Sans] and [Source Code Pro] → [Source Han Mono], a pan-CJK relative of
   [Source Han Code JP].
+- [JuliaMono], the source of additional math symbols.
 
 Fira Code is my favorite code-centric font. I also publish compiled Fira Code fonts in
 [my fork][Fira Code HH] for people who want Fira Code on its own.
@@ -136,9 +140,11 @@ the inputs you are changing.
    subset does not keep the glyphs. Change an exclusion in
    [_theSSOT.py](Integrated_Code_Fire/_theSSOT.py).
 2. **Merging and packaging.** Run `python Integrated_Code_Fire/go.py` with the prepared warehouse
-   inputs. The active configuration selects five locales and six upright weights. Merged fonts
-   are written to `workbench/fonts`, locale ZIP archives are written to `assets`, and temporary
-   workbench files are removed after packaging.
+   inputs. This stage clones `juliamono` next to the project if the checkout is missing.
+   To fit the added symbols within the TrueType glyph limit, each font keeps its mapped CJK
+   characters and its own locale's glyph forms. The active configuration selects five locales
+   and six upright weights. Merged fonts go to `workbench/fonts` and locale ZIP archives to
+   `assets`. Packaging removes the temporary workbench files.
 
 Both stages check each font they write and print any problems; see
 [qualityControl.py](Integrated_Code_Fire/qualityControl.py). Run
@@ -182,6 +188,7 @@ and additional font formats are welcome. [Open an issue][issues] to discuss a ch
   [Creative Commons Attribution-NonCommercial 4.0 International Public License](LICENSE).
 - Source is a trademark of Adobe in the United States and/or other countries.
 - Fira Mono is a trademark of The Mozilla Corporation.
+- JuliaMono is a Reserved Font Name of the JuliaMono project by cormullion.
 
 [![SIL Open Font License](.github/OFLLogoRectColor.png)](OFL-1.1)
 
@@ -208,6 +215,7 @@ To obtain and retain the right to use this work, you incur the cost of attributi
 [Fira Mono]: https://github.com/mozilla/Fira
 [Fira Code]: https://github.com/tonsky/FiraCode
 [Fira Code HH]: https://github.com/hunterhogan/FiraCode
+[JuliaMono]: https://github.com/cormullion/juliamono
 [Source Han Sans]: https://github.com/adobe-fonts/source-han-sans
 [Source Code Pro]: https://github.com/adobe-fonts/source-code-pro
 [Source Han Mono]: https://github.com/adobe-fonts/source-han-mono

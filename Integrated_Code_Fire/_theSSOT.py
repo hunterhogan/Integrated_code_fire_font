@@ -289,6 +289,14 @@ lookupRepositoryURL: dict[str, str] = {
 	'source-han-mono': 'https://github.com/adobe-fonts/source-han-mono.git',
 }
 
+lookupLanguageOpenType: dict[str, str] = {
+	'Hong_Kong': 'ZHH',
+	'Japan': 'JAN',
+	'Korea': 'KOR',
+	'Simplified_Chinese': 'ZHS',
+	'Taiwan': 'ZHT',
+}
+
 pathFilenameFiraCode_build_ttfDEFAULT: Path = pathRootRepositories / 'FiraCode' / 'script' / 'build_ttf.sh'
 pathFilenameFiraCodeGlyphsDEFAULT: Path = pathRootRepositories / 'FiraCode' / 'FiraCode.glyphs'
 pathRootAdobeHanDEFAULT: Path = pathRootRepositories / "source-han-mono"

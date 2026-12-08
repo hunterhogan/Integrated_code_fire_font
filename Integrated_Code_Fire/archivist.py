@@ -148,7 +148,8 @@ def archivistMakesNameIDMetadata(weight: str, filenameFontFamily: str, fontFamil
 		Apply the records to an open font.
 	"""
 	return {
-		0: 'Copyright 2026 Hunter Hogan (https://www.patreon.com/integrated), with Reserved Font Name \u2018Integrated.\u2019',
+		0: ('Copyright 2026 Hunter Hogan (https://www.patreon.com/integrated), with Reserved Font Name \u2018Integrated.\u2019\n'
+			'JuliaMono glyphs: Copyright (c) 2020 - 2023, cormullion, with Reserved Font Name JuliaMono.'),
 		1: fontFamily,
 		2: weight,
 		3: f"{settingsPackage.fontVersion};{settingsPackage.achVendID};{filenameFontFamily}{weight.replace(' ', '')}",
@@ -350,7 +351,17 @@ def archivistGetsUnicodes(pathFilename: Path) -> frozenset[int]:
 		Every code point in the Unicode subtables of the font's character map.
 	"""
 	with TTFont(pathFilename, lazy=True) as ttFont:
-		return frozenset(chain.from_iterable(ttFont['cmap'].buildReversed().values()))
+		return archivistMakesUnicodes(ttFont)
+
+def archivistMakesUnicodes(ttFont: TTFont) -> frozenset[int]:
+	"""Read the Unicode code points mapped by an open font.
+
+	Parameters
+	----------
+	ttFont : TTFont
+		Open font with a character map.
+	"""
+	return frozenset(chain.from_iterable(ttFont['cmap'].buildReversed().values()))
 
 def archivistMakesRangeBlocks(blockFirst: str, blockLast: str) -> range:
 	"""Obtain the code points of a span of consecutive Unicode blocks.

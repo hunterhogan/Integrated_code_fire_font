@@ -30,21 +30,72 @@ from fontTools.ttLib import scaleUpem, TTFont
 from humpy_cytoolz import keyfilter
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import headFlagsHinting, settingsPackage
-from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodesCJK
+from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK
 from itertools import chain
 from more_itertools import consume
 from operator import attrgetter, methodcaller
 from typing import TYPE_CHECKING
+import regex
 
 if TYPE_CHECKING:
 	from collections.abc import Iterable
 	from fontTools.cffLib import CharStrings, PrivateDict
 	from fontTools.misc.psCharStrings import T2CharString
 	from fontTools.ttLib.tables import otTables
+	from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 	from fontTools.ttLib.tables.DefaultTable import DefaultTable
 	from fontTools.ttLib.ttGlyphSet import _TTGlyphSet
 	from pathlib import Path
 	from typing import Literal
+
+def machinistSubsetsMath(fontMath: TTFont, unicodesExisting: frozenset[int], fontWestern: TTFont) -> None:
+	"""Keep unmapped standalone math symbols and scale the open JuliaMono font.
+
+	Parameters
+	----------
+	fontMath : TTFont
+		Open JuliaMono font to subset in place.
+	unicodesExisting : frozenset[int]
+		Code points provided by the western and CJK fonts.
+	fontWestern : TTFont
+		Western font supplying the coordinate scale and text metrics.
+	"""
+	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
+		bidi_closure=False, glyph_names=True, hinting=False, layout_features=[]))
+	mathSymbol: regex.Pattern[str] = regex.compile(r'(?V1)[\p{Math}--[\p{M}\p{Cf}]]')
+	unicodes: frozenset[int] = archivistMakesUnicodes(fontMath) - unicodesExisting
+	subsetter.populate(unicodes=filter(lambda unicode: mathSymbol.fullmatch(chr(unicode)), unicodes))
+	subsetter.subset(fontMath)
+	unitsPerEm: int = fontWestern['head'].unitsPerEm
+	if fontMath['head'].unitsPerEm != unitsPerEm:
+		scaleUpem.scale_upem(fontMath, unitsPerEm)
+	fontMath['maxp'].recalc(fontMath)
+	boxOfMetricsText: tuple[str, ...] = ('sTypoAscender', 'sTypoDescender', 'sTypoLineGap', 'sxHeight', 'sCapHeight')
+	metricsText: dict[str, int] = dict(zip(boxOfMetricsText, attrgetter(*boxOfMetricsText)(fontWestern['OS/2']), strict=True))
+	yMin, yMax = attrgetter('yMin', 'yMax')(fontMath['head'])
+	vars(fontMath['OS/2']).update(metricsText, usWinAscent=max(0, yMax), usWinDescent=max(0, -yMin))
+
+def machinistSubsetsLocale(fontCJK: TTFont, languageOpenType: str) -> None:
+	"""Keep the mapped CJK repertoire and the selected locale's substitutions.
+
+	Parameters
+	----------
+	fontCJK : TTFont
+		Open prepared CJK font to subset in place.
+	languageOpenType : str
+		OpenType language system tag of the locale.
+	"""
+	scriptTags: tuple[str, ...] = tuple(map(attrgetter('ScriptTag'), fontCJK['GSUB'].table.ScriptList.ScriptRecord))
+	layoutScripts: list[str] = [*map('{}.dflt'.format, scriptTags), *map(f'{{}}.{languageOpenType}'.format, scriptTags)]
+	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
+		glyph_names=True, layout_features='*', layout_scripts=layoutScripts, name_IDs=['*'],
+		name_languages=['*'], name_legacy=True, notdef_outline=True, passthrough_tables=True))
+	unicodes: set[int] = set(archivistMakesUnicodes(fontCJK))
+	cmapVariation: CmapSubtable | None = fontCJK['cmap'].getcmap(0, 5)
+	if cmapVariation is not None:
+		unicodes.update(cmapVariation.uvsDict)
+	subsetter.populate(unicodes=unicodes)
+	subsetter.subset(fontCJK)
 
 def machinistSubsetsCID(pathFilename: Path, unicodesWestern: Iterable[int], subsetOptions: subset.Options) -> TTFont:
 	"""Retain the CJK characters the merged font needs and prepare their em size and metrics.

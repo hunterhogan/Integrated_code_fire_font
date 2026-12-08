@@ -111,10 +111,11 @@ def packerMakesAssetsLocale(listPathFilenames: Iterable[Path], pathFilenameZIP: 
 	File Replacement
 	----------------
 	The archive is created or replaced with the matching files stored by basename. No input
-	fonts are removed. No license files or other documentation are added automatically.
+	fonts are removed. The archive includes the font license.
 	"""
 	settingsPackage.pathAssets.mkdir(parents=True, exist_ok=True)
 	with ZipFile(pathFilenameZIP, mode='w', compression=ZIP_DEFLATED, compresslevel=9) as zipWrite:
+		zipWrite.write(settingsPackage.pathRoot / 'OFL-1.1', arcname='OFL-1.1')
 		for pathFilename in filter(lambda pathFilename: localeIn.IntegratedCode火 in pathFilename.stem, listPathFilenames):
 			zipWrite.write(pathFilename, arcname=pathFilename.name)
 
