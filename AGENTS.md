@@ -37,7 +37,7 @@ The font pipeline, font source repositories, cloud sessions, release artifacts, 
 
 ## Local artifacts and stubs
 
-The excluded [local knowledge base](.local-files/README.md) holds README design notes and open work.
+The excluded [local knowledge base](.localKnowledge/README.md) holds README design notes and open work.
 
 - `goAssets` stages font output under `workbench/fonts` and creates release ZIPs under `assets`. Classify untracked material before cleanup. Treat workbench sources and release archives as potentially irreplaceable, and keep custom runs and QA reports outside the pipeline's cleanup area.
 - Git tracks only `typings/.gitignore`, because `ty` fails when the directory in `extra-paths` is missing. Without the stubs, `ty` runs but reports false errors. The stubs in `typings` are copies, not links. Edit them in `stubFileNotFound/stubs`, then run `uv run ..\stubFileNotFound\stubFileNotFound\installStubs.py` here. To use another stub, add it to `[tool.stubFileNotFound]` in `pyproject.toml`. FontTools generates OpenType layout classes at runtime, so declarations in shared `.pyi` files and observed runtime objects need separate checks. `ttfautohint.options.UserOptions` is a static-only type used under `TYPE_CHECKING`.
