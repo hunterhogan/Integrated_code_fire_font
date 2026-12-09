@@ -1,7 +1,7 @@
 # path-sync copy -n hunterhogan
 [project]
 name = "Integrated_Code_Fire"
-version = "0.3.0"
+version = "0.3.1"
 description = "Integrated Code 火 is a monospaced programming font with CJK languages. | 简化字 | 日本 | 한국인 | 香港 | 台灣"
 readme = "README.md"
 requires-python = "~=3.14.0"
@@ -10,7 +10,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
 maintainers = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
 dependencies = [
-  "afdko @ git+https://github.com/adobe-type-tools/afdko.git",  # Py<3.15
+  "afdko @ git+https://github.com/adobe-type-tools/afdko.git",  # TODO Py<3.15?
+  # TODO https://gitlab.gnome.org/Infrastructure/Infrastructure/-/work_items/2483
   "dulwich>=1.2.21",
   "fontbakery>=1.1.0",
   "fontmake[autohint]>=3.11.1",

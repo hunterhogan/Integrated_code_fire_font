@@ -192,7 +192,7 @@ and additional font formats are welcome. [Open an issue][issues] to discuss a ch
   [Creative Commons Attribution-NonCommercial 4.0 International Public License](LICENSE).
 - Source is a trademark of Adobe in the United States and/or other countries.
 - Fira Mono is a trademark of The Mozilla Corporation.
-- JuliaMono is a Reserved Font Name of the JuliaMono project by cormullion.
+- JuliaMono is a Reserved Font Name of [cormullion](https://github.com/cormullion/juliamono).
 
 [![SIL Open Font License](.github/OFLLogoRectColor.png)](OFL-1.1)
 

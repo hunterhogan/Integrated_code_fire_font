@@ -218,3 +218,6 @@ if __name__ == '__main__':
 	goAssets(listPathFilenames, CPUlimit=CPUlimit)
 
 	sys.stdout.write(f"{ansiColor.BlackOnYellow}Done in {time.perf_counter() - timeStart:.2f} seconds.{ansiColorReset}\n")
+
+	# chopShop subsets source fonts and stores in warehouse
+	# keep metadata and non-obsolete settings

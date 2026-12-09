@@ -99,7 +99,7 @@ autohintOptionsHARDCODED: UserOptions = {
 headFlagsHintingHARDCODED: int = 0b0001_1100
 headFlagsIntegerPPEMHARDCODED: int = 0b0000_1000
 
-fontVersionHARDCODED: float = 0.016
+fontVersionHARDCODED: float = 0.017
 # TODO version update? ^^^^^^^^^^^^
 
 # NOTE Each pair names the first and the last Unicode block of a span of consecutive blocks.
