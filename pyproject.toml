@@ -10,7 +10,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
 maintainers = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
 dependencies = [
-  "afdko>=5.0.1",  # Py<3.15
+  "afdko @ git+https://github.com/adobe-type-tools/afdko.git",  # Py<3.15
   "dulwich>=1.2.21",
   "fontbakery>=1.1.0",
   "fontmake[autohint]>=3.11.1",
@@ -18,7 +18,9 @@ dependencies = [
   "glyphslib>=6.15.0",
   "hunterMakesPy>=0.10.2",
   "more-itertools>=11.1.0",
+  "regex>=2025.11.3",
   "tqdm>=4.67.3",
+  "types-regex",
   "types-tqdm",
   "uharfbuzz>=0.57.0",
   "z0z-tools>=4.1.2",

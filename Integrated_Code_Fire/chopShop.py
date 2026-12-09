@@ -1,10 +1,12 @@
-"""Prepare western fonts and compile and subset CJK fonts for Integrated Code 火.
+"""Prepare western fonts, compile and subset CJK fonts, and subset JuliaMono for Integrated Code 火.
 
 (AI generated docstring)
 
-You can populate the warehouse with western fonts and CJK subsets ready to merge. Western
-preparation applies configured character mappings and optional scaling. CJK preparation compiles
-source fonts, retains the stored character selections, and adjusts horizontal spacing.
+You can populate the warehouse with western fonts, CJK subsets, and JuliaMono symbol subsets ready
+to merge. Western preparation applies configured character mappings and optional scaling. CJK
+preparation compiles source fonts, retains the stored character selections, and adjusts
+horizontal spacing. Symbol preparation retains the JuliaMono math symbols that neither the western
+nor the CJK font maps, and the code points in `settingsPackage.unicodesJuliaMono`.
 
 Contents
 --------
@@ -15,6 +17,8 @@ Functions
 		Store western fonts with the configured mappings and em size.
 	subsetCID
 		Store CJK subsets with TrueType or CFF outlines.
+	subsetSymbols
+		Store JuliaMono symbol subsets for the active locales, styles, and weights.
 """
 from __future__ import annotations
 
@@ -24,12 +28,13 @@ from fontTools.ttLib import scaleUpem, TTFont
 from hunterMakesPy.parseParameters import defineConcurrencyLimit
 from Integrated_Code_Fire import (
 	autohintOptionsDEFAULT, headFlagsIntegerPPEM, LocaleIn, PackageSettings, pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT,
-	settingsPackage, subsetOptionsDEFAULT, WeightIn)
-from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem
+	pathRootJuliaMonoDEFAULT, settingsPackage, subsetOptionsDEFAULT, WeightIn)
+from Integrated_Code_Fire.archivist import (
+	archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesUnicodes)
 from Integrated_Code_Fire.foundry import smithyCasts_afdko, smithyCastsFromGlyphs
 from Integrated_Code_Fire.logistics import (
 	valetClonesRepository, valetCopiesToWorkbench, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench)
-from Integrated_Code_Fire.machineShop import machinistSubsetsCID
+from Integrated_Code_Fire.machineShop import machinistNarrowsGlyphs, machinistSubsetsCID, machinistSubsetsSymbols
 from Integrated_Code_Fire.qualityControl import inspectorGradesAdvanceWidths, inspectorGradesCJK, inspectorGradesWestern
 from itertools import chain, product as CartesianProduct
 from more_itertools import consume
@@ -289,7 +294,8 @@ def _cidTOttf(pathFilenameCID: Path, unicodesWestern: frozenset[int], subsetOpti
 	File Replacement
 	----------------
 	The output file is replaced with the subset. The outline conversion keeps the advance widths
-	from CJK preparation and sets each left side bearing from the converted outline.
+	from CJK preparation and sets each left side bearing from the converted outline. Then each code
+	point in `settingsPackage.unicodesWidthHalf` receives its own one-cell glyph.
 
 	Quality Control
 	---------------
@@ -298,6 +304,7 @@ def _cidTOttf(pathFilenameCID: Path, unicodesWestern: frozenset[int], subsetOpti
 	"""
 	fontCID: TTFont = machinistSubsetsCID(pathFilenameCID, unicodesWestern, subsetOptions)
 	otf_to_ttf(fontCID)
+	machinistNarrowsGlyphs(fontCID, settingsPackage.unicodesWidthHalf, settingsPackage.width)
 	fontCID.save(pathFilenameWrite)
 	fontCID.close()
 	inspectorGradesCJK(pathFilenameWrite)
@@ -339,6 +346,109 @@ def _cid(pathFilenameCID: Path, unicodesWestern: frozenset[int], subsetOptions: 
 	inspectorGradesAdvanceWidths(pathFilenameWrite, settingsPackage.width)
 	return pathFilenameWrite
 
+def subsetSymbols(pathRootJuliaMono: Path, fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1) -> frozenset[Path]:
+	"""Store JuliaMono symbol subsets for the active locales, styles, and weights.
+
+	(AI generated docstring)
+
+	You can prepare the symbol contribution to merged fonts. Each subset retains the standalone math
+	symbols that neither its western font nor its CJK subset maps, so the prepared western fonts
+	and CJK subsets must already be in the warehouse. Each subset also retains the code points in
+	`settingsPackage.unicodesJuliaMono`, which the CJK subsets omit.
+
+	Parameters
+	----------
+	pathRootJuliaMono : Path
+		JuliaMono checkout containing the TrueType font files.
+	fontFormat : str = 'ttf'
+		Extension of the prepared western fonts and CJK subsets. The symbol subsets keep the TrueType
+		outlines of JuliaMono and always use the `ttf` extension.
+	CPUlimit : bool | float | int | None = 1
+		Worker limit. Positive integers select workers; negative integers reserve CPUs.
+		Fractions select proportions to use or reserve. `None`, `False`, and `0` use all CPUs;
+		`True` selects one worker. The effective limit is at least one worker.
+
+	Returns
+	-------
+	listPathFilenames : frozenset[Path]
+		Prepared subset paths under `settingsPackage.pathWarehouse / 'symbols'`, named by locale,
+		style, and western weight.
+
+	See Also
+	--------
+	`subsetCID`
+		Prepare the CJK subsets whose code points the symbol subsets omit.
+	`Integrated_Code_Fire.go.goMerge`
+		Combine the prepared symbol subsets with the western fonts and CJK subsets.
+
+	Scale and Metrics
+	-----------------
+	Each subset receives the em size and the `OS/2` text metrics of its western font. The western
+	weight `"Retina"` uses JuliaMono `"Regular"`.
+
+	File Replacement
+	----------------
+	The warehouse symbols directory is created and subset files with matching names are replaced.
+	"""
+	dictionaryLocales: dict[str, LocaleIn] = archivistGetsLocales()
+	dictionaryWeights: dict[str, WeightIn] = archivistGetsWeights()
+	dictionaryFontsWestern: dict[str, Path] = valetGetsWesternFontPathFilename(fontFormat)
+
+	pathCID: Path = settingsPackage.pathWarehouse / 'CID'
+	pathSymbols: Path = settingsPackage.pathWarehouse / 'symbols'
+	pathSymbols.mkdir(parents=True, exist_ok=True)
+	listClaimTickets: list[Future[Path]] = []
+	listPathFilenames: list[Path] = []
+	workersMaximum: int = defineConcurrencyLimit(limit=CPUlimit)
+
+	with ProcessPoolExecutor(workersMaximum) as concurrencyManager:
+		for locale, style, weight in CartesianProduct(settingsPackage.theLocales, settingsPackage.theStyles, settingsPackage.theWeights):
+			localeIn: LocaleIn = dictionaryLocales[locale]
+			weightIn: WeightIn = dictionaryWeights[weight]
+
+			weightJuliaMono: str = 'Regular' if weightIn.fontFamilyWestern == 'Retina' else weightIn.fontFamilyWestern
+
+			listClaimTickets.append(concurrencyManager.submit(
+					_symbols
+					, pathRootJuliaMono / f'JuliaMono-{weightJuliaMono}.ttf'
+					, dictionaryFontsWestern[weightIn.fontFamilyWestern]
+					, pathCID / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyCID)}.{fontFormat}"
+					, pathSymbols / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyWestern)}.ttf"
+				))
+
+		listPathFilenames.extend(claimTicket.result() for claimTicket in tqdm(as_completed(listClaimTickets), total=len(listClaimTickets), desc="Subsetting JuliaMono"))
+	return frozenset(listPathFilenames)
+
+def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenameCJK: Path, pathFilenameWrite: Path) -> Path:
+	"""I use this worker to save a JuliaMono symbol subset scaled to its western font.
+
+	(AI generated docstring)
+
+	Parameters
+	----------
+	pathFilenameJuliaMono : Path
+		JuliaMono TrueType font that supplies the symbols.
+	pathFilenameWestern : Path
+		Prepared western font supplying the excluded code points, the em size, and the text metrics.
+	pathFilenameCJK : Path
+		Prepared CJK subset supplying the other excluded code points.
+	pathFilenameWrite : Path
+		Destination TTF file in the prepared symbols warehouse.
+
+	Returns
+	-------
+	pathFilenameWrite : Path
+		Path to the saved font. The font is closed after saving.
+
+	File Replacement
+	----------------
+	The output file is replaced with the subset. The input files are retained.
+	"""
+	with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameJuliaMono) as fontSymbols:
+		machinistSubsetsSymbols(fontSymbols, archivistMakesUnicodes(fontWestern) | archivistGetsUnicodes(pathFilenameCJK), fontWestern)
+		fontSymbols.save(pathFilenameWrite)
+	return pathFilenameWrite
+
 if __name__ == "__main__":
 	fontFormat: str = 'ttf'
 	CPUlimit: int = 1
@@ -346,6 +456,7 @@ if __name__ == "__main__":
 	doGlyphs = True
 	doCID = True
 	doSubset = True
+	doSymbols = True
 	doCleanUp = True
 
 	listPathFilenamesTTFont: Iterable[Path] = frozenset()
@@ -368,6 +479,9 @@ if __name__ == "__main__":
 		listPathFilenamesSubsetCID: frozenset[Path] = subsetCID(subsetOptionsDEFAULT, theStyles=[None], fontFormat=fontFormat, CPUlimit=CPUlimit)
 	else:
 		listPathFilenamesWorkbench: frozenset[Path] = frozenset()
+
+	if doSymbols:
+		subsetSymbols(valetClonesRepository(pathRootJuliaMonoDEFAULT), fontFormat=fontFormat, CPUlimit=CPUlimit)
 
 	if doCleanUp:
 		if pathTTFont:

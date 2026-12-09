@@ -51,6 +51,8 @@ Settings
 		Locate `FiraCode/FiraCode.glyphs` under the repository parent.
 	pathRootAdobeHanDEFAULT
 		Locate the `source-han-mono` source checkout.
+	pathRootJuliaMonoDEFAULT
+		Locate the `juliamono` checkout.
 	pathRootRepositories
 		Select the parent directory used to locate font source checkouts.
 	pathRootRepositoriesDEFAULT
@@ -67,12 +69,17 @@ Settings
 		Supply ligature and contextual-alternate sequences from Fira Code.
 	unicodesExcludeHARDCODED
 		Supply individual code points omitted from CJK character selections.
+	unicodesJuliaMonoHARDCODED
+		Supply the code points, other than math symbols, that JuliaMono provides instead of the CJK font.
+	unicodesWidthHalfHARDCODED
+		Supply the code points that receive one-cell glyphs in TrueType CJK subsets.
 """
 from __future__ import annotations
 
 from fontTools import subset
 from hunterMakesPy import errorL33T, PackageSettings as humpy_PackageSettings
 from hunterMakesPy.semiotics import inclusive
+from itertools import chain
 from pathlib import Path
 from typing import Final, TYPE_CHECKING
 import dataclasses
@@ -98,13 +105,25 @@ fontVersionHARDCODED: float = 0.016
 # NOTE Each pair names the first and the last Unicode block of a span of consecutive blocks.
 blocksExcludeHARDCODED: tuple[tuple[str, str], ...] = (
 	('Basic Latin', 'Georgian'),
-	('Ethiopic', 'Arrows'),
-	('Miscellaneous Technical', 'Supplemental Punctuation'),
+	('Ethiopic', 'Supplemental Punctuation'),
 	('Alphabetic Presentation Forms', 'Alphabetic Presentation Forms'),
 )
 featureTagsVerticalHARDCODED: frozenset[str] = frozenset(['vert', 'vrt2'])
 # NOTE The fullwidth forms of the ASCII characters `!` through `~`.
 unicodesExcludeHARDCODED: frozenset[int] = frozenset(range(ord('\N{FULLWIDTH EXCLAMATION MARK}'), ord('\N{FULLWIDTH TILDE}') + inclusive))
+unicodesJuliaMonoHARDCODED: frozenset[int] = frozenset(chain(
+	range(ord('\N{CIRCLED NUMBER TEN ON BLACK SQUARE}'), ord('\N{CIRCLED NUMBER EIGHTY ON BLACK SQUARE}') + inclusive)
+	, range(ord('\N{DIGIT ZERO FULL STOP}'), ord('\N{DINGBAT NEGATIVE CIRCLED SANS-SERIF DIGIT ZERO}') + inclusive)
+	, range(ord('\N{PARENTHESIZED LATIN CAPITAL LETTER A}'), ord('\N{CIRCLED WZ}') + inclusive)
+	, range(ord('\N{SQUARED LATIN CAPITAL LETTER A}'), ord('\N{NEGATIVE CIRCLED LATIN CAPITAL LETTER Z}') + inclusive)
+	, range(ord('\N{NEGATIVE SQUARED LATIN CAPITAL LETTER A}'), ord('\N{NEGATIVE SQUARED SA}') + inclusive)
+	, range(ord('\N{NEGATIVE SQUARED WC}'), ord('\N{SQUARE DJ}') + inclusive)
+	, range(ord('\N{SQUARED THREE D}'), ord('\N{SQUARED FIVE POINT ONE}') + inclusive)
+))
+unicodesWidthHalfHARDCODED: frozenset[int] = frozenset(chain(
+	[ord('\N{IDEOGRAPHIC HALF FILL SPACE}')]
+	, range(ord('\N{HALFWIDTH HANGUL FILLER}'), ord('\N{HALFWIDTH HANGUL LETTER I}') + inclusive)
+))
 
 languagesHARDCODED: dict[str, str] = {
 	'Hong_Kong': 'zh-Hant',
@@ -171,8 +190,7 @@ class PackageSettings(humpy_PackageSettings):
 	blocksExclude : tuple[tuple[str, str], ...]
 		Spans of consecutive Unicode blocks that the CJK font does not contribute. Each pair names
 		the first and the last block of a span. The defaults span Basic Latin through Georgian,
-		Ethiopic through Arrows, Miscellaneous Technical through Supplemental Punctuation, and
-		Alphabetic Presentation Forms.
+		Ethiopic through Supplemental Punctuation, and Alphabetic Presentation Forms.
 	cmapUpdates : dict[int, str] = {}
 		Unicode code points mapped to existing western glyph names during preparation. Each new
 		configuration receives its own dictionary. The active configuration maps U+22EF to
@@ -199,6 +217,13 @@ class PackageSettings(humpy_PackageSettings):
 	unicodesExclude : frozenset[int]
 		Individual code points that the CJK font does not contribute. The defaults are the
 		fullwidth forms of the ASCII characters `!` through `~`.
+	unicodesJuliaMono : frozenset[int]
+		Code points, other than math symbols, that JuliaMono provides instead of the CJK font,
+		because the CJK glyphs are two cells wide. The defaults are the enclosed alphanumerics that
+		have one-cell JuliaMono glyphs: U+3248 through U+324F and most of U+1F100 through U+1F1A0.
+	unicodesWidthHalf : frozenset[int]
+		Code points that the CJK font draws two cells wide but that receive a one-cell glyph in
+		TrueType CJK subsets. The defaults are U+303F and the halfwidth Hangul letters.
 	unitsPerEm : int = 2000
 		Target coordinate units per em for prepared fonts.
 	width : int = 2400
@@ -228,6 +253,8 @@ class PackageSettings(humpy_PackageSettings):
 	theStyles: frozenset[str | None] = frozenset(['Italic', None])
 	theWeights: frozenset[str] = frozenset(['Bold', 'ExtraLight', 'SemiBold', 'Light', 'Medium', 'Retina', 'Regular'])
 	unicodesExclude: frozenset[int] = unicodesExcludeHARDCODED
+	unicodesJuliaMono: frozenset[int] = unicodesJuliaMonoHARDCODED
+	unicodesWidthHalf: frozenset[int] = unicodesWidthHalfHARDCODED
 	unitsPerEm: int = 2000
 	width: int = 2400
 
@@ -289,9 +316,18 @@ lookupRepositoryURL: dict[str, str] = {
 	'source-han-mono': 'https://github.com/adobe-fonts/source-han-mono.git',
 }
 
+lookupLanguageOpenType: dict[str, str] = {
+	'Hong_Kong': 'ZHH',
+	'Japan': 'JAN',
+	'Korea': 'KOR',
+	'Simplified_Chinese': 'ZHS',
+	'Taiwan': 'ZHT',
+}
+
 pathFilenameFiraCode_build_ttfDEFAULT: Path = pathRootRepositories / 'FiraCode' / 'script' / 'build_ttf.sh'
 pathFilenameFiraCodeGlyphsDEFAULT: Path = pathRootRepositories / 'FiraCode' / 'FiraCode.glyphs'
 pathRootAdobeHanDEFAULT: Path = pathRootRepositories / "source-han-mono"
+pathRootJuliaMonoDEFAULT: Path = pathRootRepositories / 'juliamono'
 
 autohintOptionsDEFAULT: UserOptions = autohintOptionsHARDCODED
 boxOfCheckIDsHinting: tuple[str, ...] = boxOfCheckIDsHintingHARDCODED

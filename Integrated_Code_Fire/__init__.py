@@ -12,7 +12,7 @@ Modules
 archivist
 	Select characters and manage locale names, weight names, filenames, and font metadata.
 chopShop
-	Prepare western fonts and compile and subset CJK fonts.
+	Prepare western fonts, compile and subset CJK fonts, and subset JuliaMono symbols.
 foundry
 	Compile Glyphs source and PostScript CID font source.
 go
@@ -52,6 +52,8 @@ Settings
 		Locate the expected Fira Code Glyphs source file.
 	pathRootAdobeHanDEFAULT
 		Locate the expected Source Han Mono source checkout.
+	pathRootJuliaMonoDEFAULT
+		Locate the expected JuliaMono checkout.
 	settingsPackage
 		Provide the active configuration shared by the build operations.
 	subsetOptionsDEFAULT
@@ -67,7 +69,7 @@ from Integrated_Code_Fire._theTypes import LocaleIn as LocaleIn, WeightIn as Wei
 from Integrated_Code_Fire._theSSOT import (
 	autohintOptionsDEFAULT as autohintOptionsDEFAULT, boxOfCheckIDsHinting as boxOfCheckIDsHinting, boxOfCheckIDsMerged as boxOfCheckIDsMerged,
 	headFlagsHinting as headFlagsHinting, headFlagsIntegerPPEM as headFlagsIntegerPPEM, lookupRepositoryURL as lookupRepositoryURL,
-	PackageSettings as PackageSettings,
-	pathFilenameFiraCode_build_ttfDEFAULT as pathFilenameFiraCode_build_ttfDEFAULT,
+	PackageSettings as PackageSettings, pathFilenameFiraCode_build_ttfDEFAULT as pathFilenameFiraCode_build_ttfDEFAULT,
 	pathFilenameFiraCodeGlyphsDEFAULT as pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT as pathRootAdobeHanDEFAULT,
-	settingsPackage as settingsPackage, subsetOptionsDEFAULT as subsetOptionsDEFAULT, textFiraCodeLigatures as textFiraCodeLigatures)
+	pathRootJuliaMonoDEFAULT as pathRootJuliaMonoDEFAULT, settingsPackage as settingsPackage, subsetOptionsDEFAULT as subsetOptionsDEFAULT,
+	textFiraCodeLigatures as textFiraCodeLigatures)

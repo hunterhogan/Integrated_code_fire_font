@@ -23,13 +23,13 @@ can share a monospaced layout.
 Choose the variant for the glyph forms used in your language or region. Every variant uses the
 same western font; the CJK glyph forms differ by locale. You can install more than one variant.
 
-| Language or region            | Family to select in your editor | Download ZIP                                                                                         |
-| ----------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 日本語 · Japanese             | Integrated Code 火 日本         | [![Download Japan ZIP][zip-japan]][japan] |
-| 한국어 · Korean               | Integrated Code 火 한국인       | [![Download Korea ZIP][zip-korea]][korea] |
+| Language or region            | Family to select in your editor | Download ZIP                                                     |
+| ----------------------------- | ------------------------------- | ---------------------------------------------------------------- |
+| 日本語 · Japanese             | Integrated Code 火 日本         | [![Download Japan ZIP][zip-japan]][japan]                        |
+| 한국어 · Korean               | Integrated Code 火 한국인       | [![Download Korea ZIP][zip-korea]][korea]                        |
 | 简体中文 · Simplified Chinese | Integrated Code 火 简化字       | [![Download Simplified Chinese ZIP][zip-simplified]][simplified] |
-| 台灣 · Traditional Chinese    | Integrated Code 火 台灣         | [![Download Taiwan ZIP][zip-taiwan]][taiwan] |
-| 香港 · Hong Kong / Cantonese  | Integrated Code 火 香港         | [![Download Hong Kong ZIP][zip-hongkong]][hongkong] |
+| 台灣 · Traditional Chinese    | Integrated Code 火 台灣         | [![Download Taiwan ZIP][zip-taiwan]][taiwan]                     |
+| 香港 · Hong Kong / Cantonese  | Integrated Code 火 香港         | [![Download Hong Kong ZIP][zip-hongkong]][hongkong]              |
 
 Download the font ZIP from [Releases][releases]. Each locale archive contains the six weights.
 GitHub's **Source code** downloads contain the build sources.
@@ -50,6 +50,9 @@ Fira Code supplies the western characters and programming features. Source Han M
 selected CJK characters, including regional ideograph forms, kana, and hangul. The font combines
 these sources with spacing adjusted for a two-cell CJK width.
 
+[JuliaMono] supplies additional one-cell math symbols, including operators, arrows, and mathematical
+alphabets such as `𝒳` and `𝕜`.
+
 Ligatures change how supported character combinations appear; the underlying text stays the same.
 Editors and terminals differ in their support for ligatures and OpenType features.
 
@@ -60,11 +63,12 @@ these locale archives.
 
 ## Font origins
 
-Integrated Code 火 brings together two branches of font development.
+Integrated Code 火 brings together these font projects.
 
 - [Fira Mono] → [Fira Code] → [Fira Code HH], the source used for the western fonts.
 - [Source Han Sans] and [Source Code Pro] → [Source Han Mono], a pan-CJK relative of
   [Source Han Code JP].
+- [JuliaMono], the source of additional math symbols and of the enclosed letters and numbers.
 
 Fira Code is my favorite code-centric font. I also publish compiled Fira Code fonts in
 [my fork][Fira Code HH] for people who want Fira Code on its own.
@@ -131,14 +135,20 @@ the inputs you are changing.
    `warehouse/western` or `warehouse/scaled`; CJK subsets are prepared under `warehouse/CID`.
    Each CJK subset keeps the characters of its own character map except those excluded:
    characters that the western fonts map, the Unicode blocks in `blocksExclude`, the characters
-   in `unicodesExclude`, and the vertical glyph forms. The build finds the vertical glyph forms
+   in `unicodesExclude` and `unicodesJuliaMono`, and the vertical glyph forms. The build finds the vertical glyph forms
    in the CJK font's own `featureTagsVertical` features, then removes those features so that the
    subset does not keep the glyphs. Change an exclusion in
-   [_theSSOT.py](Integrated_Code_Fire/_theSSOT.py).
+   [_theSSOT.py](Integrated_Code_Fire/_theSSOT.py). The characters in `unicodesWidthHalf`, which
+   Source Han Mono draws two cells wide, receive one-cell glyphs. JuliaMono symbol subsets are
+   prepared under `warehouse/symbols`, one for each locale and weight: each keeps the math symbols
+   that neither its western font nor its CJK subset maps, and the characters in
+   `unicodesJuliaMono`, scaled to the western font. This stage clones `juliamono`
+   next to the project if the checkout is missing.
 2. **Merging and packaging.** Run `python Integrated_Code_Fire/go.py` with the prepared warehouse
-   inputs. The active configuration selects five locales and six upright weights. Merged fonts
-   are written to `workbench/fonts`, locale ZIP archives are written to `assets`, and temporary
-   workbench files are removed after packaging.
+   inputs. To fit the added symbols within the TrueType glyph limit, each font keeps its mapped CJK
+   characters and its own locale's glyph forms. The active configuration selects five locales
+   and six upright weights. Merged fonts go to `workbench/fonts` and locale ZIP archives to
+   `assets`. Packaging removes the temporary workbench files.
 
 Both stages check each font they write and print any problems; see
 [qualityControl.py](Integrated_Code_Fire/qualityControl.py). Run
@@ -182,6 +192,7 @@ and additional font formats are welcome. [Open an issue][issues] to discuss a ch
   [Creative Commons Attribution-NonCommercial 4.0 International Public License](LICENSE).
 - Source is a trademark of Adobe in the United States and/or other countries.
 - Fira Mono is a trademark of The Mozilla Corporation.
+- JuliaMono is a Reserved Font Name of the JuliaMono project by cormullion.
 
 [![SIL Open Font License](.github/OFLLogoRectColor.png)](OFL-1.1)
 
@@ -208,6 +219,7 @@ To obtain and retain the right to use this work, you incur the cost of attributi
 [Fira Mono]: https://github.com/mozilla/Fira
 [Fira Code]: https://github.com/tonsky/FiraCode
 [Fira Code HH]: https://github.com/hunterhogan/FiraCode
+[JuliaMono]: https://github.com/cormullion/juliamono
 [Source Han Sans]: https://github.com/adobe-fonts/source-han-sans
 [Source Code Pro]: https://github.com/adobe-fonts/source-code-pro
 [Source Han Mono]: https://github.com/adobe-fonts/source-han-mono

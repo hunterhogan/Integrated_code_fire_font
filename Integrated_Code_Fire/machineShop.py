@@ -13,38 +13,141 @@ Functions
 		Combine prepared TrueType fonts into one open font.
 	machinistModifiesSideBearings
 		Center each CJK glyph in a full-width or half-width cell of an open font.
+	machinistNarrowsGlyphs
+		Map each selected code point to its own one-cell glyph in an open TrueType CJK font.
 	machinistRemovesFeatures
 		Remove features from the layout tables of an open font.
 	machinistSortsFeatureRecords
 		Sort the feature records of the layout tables of an open font by feature tag.
 	machinistSubsetsCID
 		Retain selected CJK characters and apply the configured scale and spacing.
+	machinistSubsetsSymbols
+		Retain the JuliaMono symbols that the western and CJK fonts do not map.
 """
 from __future__ import annotations
 
 from fontTools import subset
 from fontTools.merge import Merger
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import scaleUpem, TTFont
+from functools import partial
 from humpy_cytoolz import keyfilter
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import headFlagsHinting, settingsPackage
-from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodesCJK
+from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK
 from itertools import chain
 from more_itertools import consume
 from operator import attrgetter, methodcaller
 from typing import TYPE_CHECKING
+import regex
 
 if TYPE_CHECKING:
 	from collections.abc import Iterable
 	from fontTools.cffLib import CharStrings, PrivateDict
 	from fontTools.misc.psCharStrings import T2CharString
 	from fontTools.ttLib.tables import otTables
+	from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
+	from fontTools.ttLib.tables._g_l_y_f import Glyph
 	from fontTools.ttLib.tables.DefaultTable import DefaultTable
 	from fontTools.ttLib.ttGlyphSet import _TTGlyphSet
 	from pathlib import Path
 	from typing import Literal
+
+def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesExisting: frozenset[int], fontWestern: TTFont) -> None:
+	"""Keep unmapped standalone math symbols and `settingsPackage.unicodesJuliaMono`, and scale the open JuliaMono font.
+
+	Parameters
+	----------
+	fontSymbols : TTFont
+		Open JuliaMono font to subset in place.
+	unicodesExisting : frozenset[int]
+		Code points provided by the western and CJK fonts.
+	fontWestern : TTFont
+		Western font supplying the coordinate scale and text metrics.
+	"""
+	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
+		bidi_closure=False, glyph_names=True, hinting=False, layout_features=[]))
+	mathSymbol: regex.Pattern[str] = regex.compile(r'(?V1)[\p{Math}--[\p{M}\p{Cf}]]')
+	unicodes: frozenset[int] = archivistMakesUnicodes(fontSymbols) - unicodesExisting
+	subsetter.populate(unicodes=chain(filter(lambda unicode: mathSymbol.fullmatch(chr(unicode)), unicodes)
+		, unicodes & settingsPackage.unicodesJuliaMono))
+	subsetter.subset(fontSymbols)
+	unitsPerEm: int = fontWestern['head'].unitsPerEm
+	if fontSymbols['head'].unitsPerEm != unitsPerEm:
+		scaleUpem.scale_upem(fontSymbols, unitsPerEm)
+	fontSymbols['maxp'].recalc(fontSymbols)
+	boxOfMetricsText: tuple[str, ...] = ('sTypoAscender', 'sTypoDescender', 'sTypoLineGap', 'sxHeight', 'sCapHeight')
+	metricsText: dict[str, int] = dict(zip(boxOfMetricsText, attrgetter(*boxOfMetricsText)(fontWestern['OS/2']), strict=True))
+	yMin, yMax = attrgetter('yMin', 'yMax')(fontSymbols['head'])
+	vars(fontSymbols['OS/2']).update(metricsText, usWinAscent=max(0, yMax), usWinDescent=max(0, -yMin))
+
+def machinistNarrowsGlyphs(ttFont: TTFont, unicodesWidthHalf: frozenset[int], width: int) -> None:
+	"""Map each selected code point to its own one-cell glyph in an open TrueType CJK font.
+
+	Parameters
+	----------
+	ttFont : TTFont
+		Open CJK font with TrueType outlines, each centered in its cell.
+	unicodesWidthHalf : frozenset[int]
+		Code points to receive one-cell glyphs. Code points that the font does not map are ignored.
+	width : int
+		Advance width of a full-width cell. A half-width cell is `width // 2`.
+
+	Input Mutation
+	--------------
+	Each mapped code point in `unicodesWidthHalf` is mapped to a new glyph, named `uni` and its
+	hexadecimal code point, with the advance `width // 2`. The new glyph copies the outline of the
+	former glyph, centered in the half-width cell, and an outline wider than the half-width cell
+	is also halved horizontally. The former glyphs remain for the other code points and the layout
+	features that use them. The font remains open and is not saved.
+	"""
+	cmap: dict[int, str] = raiseIfNone(ttFont.getBestCmap())
+	unicodes: frozenset[int] = unicodesWidthHalf.intersection(cmap)
+	lookupGlyphNames: dict[int, str] = dict(zip(unicodes, map('uni{:04X}'.format, unicodes), strict=True))
+	ttFont.setGlyphOrder([*ttFont.getGlyphOrder(), *lookupGlyphNames.values()])
+	consume(map(partial(_narrowGlyph, ttFont, width), map(cmap.__getitem__, lookupGlyphNames), lookupGlyphNames.values(), strict=True))
+	consume(map(methodcaller('update', lookupGlyphNames), map(attrgetter('cmap'), filter(methodcaller('isUnicode'), ttFont['cmap'].tables))))
+
+def _narrowGlyph(ttFont: TTFont, width: int, glyphNameSource: str, glyphName: str) -> None:
+	widthHalf: int = width // 2
+	glyphSet: _TTGlyphSet = ttFont.getGlyphSet()
+	boundsPen: BoundsPen = BoundsPen(glyphSet)
+	glyphSet[glyphNameSource].draw(boundsPen)
+	xMin, _yMin, xMax, _yMax = boundsPen.bounds or (0, 0, 0, 0)
+	scale: float = 1
+	if widthHalf < xMax - xMin:
+		scale = 1 / 2
+	pen: TTGlyphPen = TTGlyphPen()
+	glyphSet[glyphNameSource].draw(TransformPen(pen, (scale, 0, 0, 1, (widthHalf - scale * width) / 2, 0)))
+	glyph: Glyph = pen.glyph()
+	glyph.recalcBounds(ttFont['glyf'])
+	ttFont['glyf'][glyphName] = glyph
+	ttFont['hmtx'][glyphName] = (widthHalf, glyph.xMin)
+
+def machinistSubsetsLocale(fontCJK: TTFont, languageOpenType: str) -> None:
+	"""Keep the mapped CJK repertoire and the selected locale's substitutions.
+
+	Parameters
+	----------
+	fontCJK : TTFont
+		Open prepared CJK font to subset in place.
+	languageOpenType : str
+		OpenType language system tag of the locale.
+	"""
+	scriptTags: tuple[str, ...] = tuple(map(attrgetter('ScriptTag'), fontCJK['GSUB'].table.ScriptList.ScriptRecord))
+	layoutScripts: list[str] = [*map('{}.dflt'.format, scriptTags), *map(f'{{}}.{languageOpenType}'.format, scriptTags)]
+	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
+		glyph_names=True, layout_features='*', layout_scripts=layoutScripts, name_IDs=['*'],
+		name_languages=['*'], name_legacy=True, notdef_outline=True, passthrough_tables=True))
+	unicodes: set[int] = set(archivistMakesUnicodes(fontCJK))
+	cmapVariation: CmapSubtable | None = fontCJK['cmap'].getcmap(0, 5)
+	if cmapVariation is not None:
+		unicodes.update(cmapVariation.uvsDict)
+	subsetter.populate(unicodes=unicodes)
+	subsetter.subset(fontCJK)
 
 def machinistSubsetsCID(pathFilename: Path, unicodesWestern: Iterable[int], subsetOptions: subset.Options) -> TTFont:
 	"""Retain the CJK characters the merged font needs and prepare their em size and metrics.
