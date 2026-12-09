@@ -149,8 +149,7 @@ def archivistMakesNameIDMetadata(weight: str, filenameFontFamily: str, fontFamil
 	"""
 	# TODO
 	return {
-		0: ('Copyright 2026 Hunter Hogan (https://www.patreon.com/integrated), with Reserved Font Name \u2018Integrated.\u2019\n'
-			'JuliaMono glyphs: Copyright (c) 2020 - 2023, cormullion, with Reserved Font Name JuliaMono.'),
+		0: ('Copyright 2026 Hunter Hogan (https://www.patreon.com/integrated), with Reserved Font Name \u2018Integrated.\u2019'),
 		1: fontFamily,
 		2: weight,
 		3: f"{settingsPackage.fontVersion};{settingsPackage.achVendID};{filenameFontFamily}{weight.replace(' ', '')}",
@@ -158,11 +157,11 @@ def archivistMakesNameIDMetadata(weight: str, filenameFontFamily: str, fontFamil
 		5: f"Version {settingsPackage.fontVersion}",
 		6: f"{filenameFontFamily}{weight.replace(' ', '')}",
 		7: 'Fira Mono is a trademark of The Mozilla Corporation. Source is a trademark of Adobe in the United States and/or other countries.',
-		8: 'Carrois Corporate; Edenspiekermann AG; Nikita Prokopov; Adobe',
-		9: 'Carrois Corporate; Edenspiekermann AG; Nikita Prokopov; Ryoko NISHIZUKA 西塚涼子 (kana, bopomofo & ideographs); Paul D. Hunt (Latin, Italic, Greek & Cyrillic); Sandoll Communications 산돌커뮤니케이션, Soo-young JANG 장수영 & Joo-yeon KANG 강주연 (hangul elements, letters & syllables)',
+		8: 'Carrois Corporate; Edenspiekermann AG; Nikita Prokopov; Adobe; corm',
+		9: 'Carrois Corporate; Edenspiekermann AG; Nikita Prokopov; Ryoko NISHIZUKA 西塚涼子 (kana, bopomofo & ideographs); Paul D. Hunt (Latin, Italic, Greek & Cyrillic); Sandoll Communications 산돌커뮤니케이션, Soo-young JANG 장수영 & Joo-yeon KANG 강주연 (hangul elements, letters & syllables); cormullion',
 		10: 'For Adobe: Dr. Ken Lunde (project architect, glyph set definition & overall production); Masataka HATTORI 服部正貴 (production & ideograph elements)',
 		11: 'https://www.patreon.com/integrated',
-		12: 'https://tonsky.me http://www.adobe.com/type/',
+		12: 'https://tonsky.me http://www.adobe.com/type/ https://github.com/cormullion',
 		13: 'This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL',
 		14: 'http://scripts.sil.org/OFL',
 		16: fontFamily,
@@ -416,5 +415,3 @@ def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicode
 		, settingsPackage.unicodesJuliaMono
 		, chain.from_iterable(starmap(archivistMakesRangeBlocks, settingsPackage.blocksExclude))))
 	return frozenset(chain.from_iterable(keyfilter(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude
-
-# TODO What is the role of `archivistUpdatesFontFileMetadata` now?
