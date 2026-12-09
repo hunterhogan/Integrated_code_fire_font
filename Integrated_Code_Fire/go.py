@@ -21,13 +21,11 @@ from fontTools.ttLib import TTFont
 from hunterMakesPy.parseParameters import defineConcurrencyLimit
 from hunterMakesPy.semiotics import ansiColor, ansiColorReset
 from Integrated_Code_Fire import LocaleIn, settingsPackage, WeightIn
-from Integrated_Code_Fire._theSSOT import lookupLanguageOpenType, pathRootRepositories
+from Integrated_Code_Fire._theSSOT import lookupLanguageOpenType
 from Integrated_Code_Fire.archivist import (
-	archivistGetsLocales, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesNameIDMetadata, archivistMakesUnicodes,
-	archivistUpdatesMetadata)
-from Integrated_Code_Fire.logistics import (
-	packerMakesAssets, valetClonesRepository, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench)
-from Integrated_Code_Fire.machineShop import machinistMergesTTFFonts, machinistSubsetsLocale, machinistSubsetsMath
+	archivistGetsLocales, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesNameIDMetadata, archivistUpdatesMetadata)
+from Integrated_Code_Fire.logistics import packerMakesAssets, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench
+from Integrated_Code_Fire.machineShop import machinistMergesTTFFonts, machinistSubsetsLocale
 from Integrated_Code_Fire.qualityControl import inspectorGradesMerged
 from itertools import product as CartesianProduct
 from pathlib import Path
@@ -92,7 +90,7 @@ def goMerge(fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1)
 	dictionaryFontsWestern: dict[str, Path] = valetGetsWesternFontPathFilename(fontFormat)
 
 	pathCID: Path = settingsPackage.pathWarehouse / 'CID'
-	pathJuliaMono: Path = valetClonesRepository(pathRootRepositories / 'juliamono')
+	pathSymbols: Path = settingsPackage.pathWarehouse / 'symbols'
 
 	listClaimTickets: list[Future[Path]] = []
 
@@ -103,7 +101,6 @@ def goMerge(fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1)
 			weightIn: WeightIn = dictionaryWeights[weight]
 
 			fontFamily: str = archivistMakesFilenameStem(settingsPackage.fontFamily, localeIn.IntegratedCode火, separator=' ')
-			weightJuliaMono: str = 'Regular' if weightIn.fontFamilyWestern == 'Retina' else weightIn.fontFamilyWestern
 
 			listClaimTickets.append(concurrencyManager.submit(
 				_mergeFont
@@ -111,7 +108,7 @@ def goMerge(fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1)
 				, pathCID / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyCID)}.{fontFormat}"
 				, archivistMakesNameIDMetadata(weightIn.IntegratedCode火, fontFamily.replace(' ', ''), fontFamily)
 				, settingsPackage.pathWorkbenchFonts / f"{archivistMakesFilenameStem(settingsPackage.fontFamily.replace(' ', ''), localeIn.IntegratedCode火, style, weightIn.IntegratedCode火, '')}.{fontFormat}"
-				, pathJuliaMono / f'JuliaMono-{weightJuliaMono}.ttf'
+				, pathSymbols / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyWestern)}.ttf"
 				, lookupLanguageOpenType[locale]
 			))
 
@@ -124,7 +121,7 @@ def goMerge(fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1)
 
 def _mergeFont(
 	pathFilenameWestern: Path, pathFilenameCJK: Path, nameIDmetadata: dict[int, str], pathFilenameWrite: Path
-	, pathFilenameJuliaMono: Path, languageOpenType: str
+	, pathFilenameSymbols: Path, languageOpenType: str
 ) -> Path:
 	"""I use this worker to save one merged western and CJK font with release metadata.
 
@@ -140,8 +137,8 @@ def _mergeFont(
 		Font name identifiers mapped to their release text.
 	pathFilenameWrite : Path
 		Destination for the merged font. Parent directories are created.
-	pathFilenameJuliaMono : Path
-		JuliaMono TrueType font that supplies the additional math symbols.
+	pathFilenameSymbols : Path
+		Prepared JuliaMono subset that supplies the additional symbols.
 	languageOpenType : str
 		OpenType language system tag to retain when subsetting the prepared CJK font.
 
@@ -160,18 +157,14 @@ def _mergeFont(
 	findings to standard output. The findings do not stop the build.
 	"""
 	with TemporaryDirectory() as directory:
-		pathFilenameMath: Path = Path(directory) / 'Math.ttf'
 		pathFilenameCJKMerge: Path = pathFilenameCJK
-		with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameCJK) as fontCJK, TTFont(pathFilenameJuliaMono) as fontMath:
-			unicodesExisting: frozenset[int] = archivistMakesUnicodes(fontWestern) | archivistMakesUnicodes(fontCJK)
-			machinistSubsetsMath(fontMath, unicodesExisting, fontWestern)
-			fontMath.save(pathFilenameMath)
-			if 0xFFFF < fontWestern['maxp'].numGlyphs + fontCJK['maxp'].numGlyphs + len(fontMath.getGlyphOrder()):
+		with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameCJK) as fontCJK, TTFont(pathFilenameSymbols, lazy=True) as fontSymbols:
+			if 0xFFFF < fontWestern['maxp'].numGlyphs + fontCJK['maxp'].numGlyphs + fontSymbols['maxp'].numGlyphs:
 				machinistSubsetsLocale(fontCJK, languageOpenType)
 				pathFilenameCJKMerge = Path(directory) / pathFilenameCJK.name
 				fontCJK.save(pathFilenameCJKMerge)
 
-		ttFont: TTFont = machinistMergesTTFFonts(pathFilenameWestern, pathFilenameCJKMerge, pathFilenameMath)
+		ttFont: TTFont = machinistMergesTTFFonts(pathFilenameWestern, pathFilenameCJKMerge, pathFilenameSymbols)
 
 	archivistUpdatesMetadata(ttFont, nameIDmetadata)
 

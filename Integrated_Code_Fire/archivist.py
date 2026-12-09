@@ -407,11 +407,12 @@ def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicode
 	-------
 	unicodesCJK : frozenset[int]
 		Code points of the CJK font, except code points that the western fonts map, code points in
-		`settingsPackage.blocksExclude` and `settingsPackage.unicodesExclude`, and code points of
-		glyphs in `glyphNamesVerticalOnly`.
+		`settingsPackage.blocksExclude`, `settingsPackage.unicodesExclude`, and
+		`settingsPackage.unicodesJuliaMono`, and code points of glyphs in `glyphNamesVerticalOnly`.
 	"""
 	unicodesExclude: frozenset[int] = frozenset(chain(unicodesWestern
 		, settingsPackage.unicodesExclude
+		, settingsPackage.unicodesJuliaMono
 		, chain.from_iterable(starmap(archivistMakesRangeBlocks, settingsPackage.blocksExclude))))
 	return frozenset(chain.from_iterable(keyfilter(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude
 
