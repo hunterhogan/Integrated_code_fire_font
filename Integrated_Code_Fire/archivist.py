@@ -147,6 +147,7 @@ def archivistMakesNameIDMetadata(weight: str, filenameFontFamily: str, fontFamil
 	`archivistUpdatesMetadata`
 		Apply the records to an open font.
 	"""
+	# TODO
 	return {
 		0: ('Copyright 2026 Hunter Hogan (https://www.patreon.com/integrated), with Reserved Font Name \u2018Integrated.\u2019\n'
 			'JuliaMono glyphs: Copyright (c) 2020 - 2023, cormullion, with Reserved Font Name JuliaMono.'),

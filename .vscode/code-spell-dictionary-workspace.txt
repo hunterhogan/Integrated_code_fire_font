@@ -36,6 +36,7 @@ defcon
 designspace
 Designspace
 desubroutinize
+dflt
 DSIG
 duda
 duospaced
@@ -56,6 +57,7 @@ fullfont
 fullwidth
 Fullwidth
 GDEF
+getcmap
 gethostname
 gflanguages
 gfsubsets
