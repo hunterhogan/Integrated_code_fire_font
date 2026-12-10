@@ -4,13 +4,13 @@ name = "Integrated_Code_Fire"
 version = "0.3.1"
 description = "Integrated Code 火 is a monospaced programming font with CJK languages. | 简化字 | 日本 | 한국인 | 香港 | 台灣"
 readme = "README.md"
-requires-python = "~=3.14.0"
+requires-python = ">=3.14.0"
 license = "CC-BY-NC-4.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
 maintainers = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
 dependencies = [
-  "afdko @ git+https://github.com/adobe-type-tools/afdko.git",  # TODO Py<3.15?
+  "afdko @ git+https://github.com/adobe-type-tools/afdko.git",
   # TODO https://gitlab.gnome.org/Infrastructure/Infrastructure/-/work_items/2483
   "dulwich>=1.2.21",
   "fontbakery>=1.1.0",
@@ -76,13 +76,14 @@ enabled-ignores = ["pyrefly"]
 infer-with-first-use = false
 preset = "strict"
 python-platform = "all"
-site-packages-path = "typings/"  # https://github.com/pyrefly-org/pyrefly/issues/5939
+site-packages-path = ["typings/"]  # https://github.com/pyrefly-org/pyrefly/issues/5939
 # === OK_EDIT: path-sync hunterhogan ===
 
 # === DO_NOT_EDIT: path-sync hunterhogan ===
 [tool.pyrefly.errors]
 bad-return = "warn"
 invalid-yield = "warn"
+unnecessary-type-conversion = false
 # === OK_EDIT: path-sync hunterhogan ===
 
 # === DO_NOT_EDIT: path-sync hunterhogan ===
