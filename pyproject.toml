@@ -21,8 +21,8 @@ dependencies = [
   "more-itertools>=11.1.0",
   "regex>=2025.11.3",
   "tqdm>=4.67.3",
-  "types-regex",
-  "types-tqdm",
+  "types-regex>=2025.9.18.20250921",
+  "types-tqdm>=4.67.0.20250809",
   "uharfbuzz>=0.57.0",
   "z0z-tools>=4.1.2",
 ]
@@ -36,12 +36,12 @@ Repository = "https://github.com/hunterhogan/Integrated_code_fire_font.git"
 
 [dependency-groups]
 cloud = [
-  "isort ; sys_platform != 'win32'",
-  "pyrefly ; sys_platform != 'win32'",
-  "ruff ; sys_platform != 'win32'",
-  "tombi ; sys_platform != 'win32'",
-  "ty ; sys_platform != 'win32'",
-  "uv ; sys_platform != 'win32'",
+  "isort>=6.1.0 ; sys_platform != 'win32'",
+  "pyrefly>=0.36.0 ; sys_platform != 'win32'",
+  "ruff>=0.13.3 ; sys_platform != 'win32'",
+  "tombi>=0.8.0 ; sys_platform != 'win32'",
+  "ty>=0.0.2 ; sys_platform != 'win32'",
+  "uv>=0.8.23 ; sys_platform != 'win32'",
 ]
 
 [build-system]
@@ -106,17 +106,17 @@ ignore = [
   "explicit-f-string-type-conversion",
   "non-pep695-type-alias",
   "redundant-numeric-union",
-  "static-join-to-f-string",
+  "unnecessary-str-join",
   "unnecessary-literal-dict",
   "useless-import-alias",
   # ====== correctness =======
   "unused-variable",
   # ====== formatting ========
   "bad-quotes-inline-string",
-  "blank-lines-after-function-or-class",
-  "blank-lines-top-level",
+  "missing-blank-lines-after-top-level-definition",
+  "missing-blank-lines-before-top-level-definition",
   "docstring-tab-indentation",
-  "incorrect-blank-line-after-class",
+  "incorrect-blank-line-after-class-docstring",
   "line-too-long",
   "missing-newline-at-end-of-file",
   "missing-trailing-comma",
@@ -127,28 +127,28 @@ ignore = [
   "any-type",
   "blanket-noqa",
   "docstring-in-stub",
-  "docstring-missing-exception",
-  "docstring-missing-returns",
-  "docstring-missing-yields",
-  "if-else-block-instead-of-if-exp",
-  "incorrect-section-order",
+  "undocumented-raised-exception",
+  "missing-docstring-returns-section",
+  "missing-docstring-yields-section",
+  "if-else-assignment-to-same-variable",
+  "incorrect-docstring-section-order",
   "magic-value-comparison",
   "missing-copyright-notice",
-  "missing-trailing-period",
+  "docstring-summary-without-period",
   "non-ascii-import-name",
   "non-ascii-name",
-  "non-imperative-mood",
-  "redefined-loop-name",
-  "superfluous-else-continue",
-  "superfluous-else-return",
-  "too-many-arguments",
+  "non-imperative-docstring-summary",
+  "redefined-for-or-with-target",
+  "unnecessary-else-after-continue",
+  "unnecessary-else-after-return",
+  "too-many-parameters",
   "too-many-branches",
   "too-many-locals",
   "too-many-nested-blocks",
-  "too-many-positional-arguments",
+  "too-many-positional-parameters",
   "too-many-public-methods",
   "too-many-statements",
-  "typed-argument-default-in-stub",
+  "complex-default-for-annotated-parameter-in-stub",
   "yoda-conditions",
   # ====== restriction =======
   "complex-structure",
@@ -166,7 +166,7 @@ ignore = [
 ]
 preview = true
 select = ["ALL"]
-extend-select = ["missing-terminal-punctuation", "undocumented-param", "undocumented-public-init"]
+extend-select = ["docstring-summary-without-terminal-punctuation", "undocumented-parameter", "undocumented-public-init"]
 task-tags = ["DEVELOPMENT", "NOTE", "SEMIOTICS", "TODO"]
 # === OK_EDIT: path-sync hunterhogan ===
 
