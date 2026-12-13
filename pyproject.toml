@@ -4,7 +4,7 @@ name = "Integrated_Code_Fire"
 version = "0.3.1"
 description = "Integrated Code 火 is a monospaced programming font with CJK languages. | 简化字 | 日本 | 한국인 | 香港 | 台灣"
 readme = "README.md"
-requires-python = ">=3.14.0"
+requires-python = ">=3.14.6"
 license = "CC-BY-NC-4.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Hunter Hogan", email = "HunterHogan@pm.me" }]
@@ -21,6 +21,7 @@ dependencies = [
   "more-itertools>=11.1.0",
   "regex>=2025.11.3",
   "tqdm>=4.67.3",
+  "ttfautohint-py>=0.6.0",
   "types-regex>=2025.9.18.20250921",
   "types-tqdm>=4.67.0.20250809",
   "uharfbuzz>=0.57.0",
