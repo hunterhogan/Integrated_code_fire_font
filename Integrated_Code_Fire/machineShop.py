@@ -21,6 +21,8 @@ Functions
 		Sort the feature records of the layout tables of an open font by feature tag.
 	machinistSubsetsCID
 		Retain selected CJK characters and apply the configured scale and spacing.
+	machinistSubsetsLocale
+		Keep the mapped CJK repertoire and the substitutions of one locale's language.
 	machinistSubsetsSymbols
 		Retain the JuliaMono symbols that the western and CJK fonts do not map.
 """
@@ -34,15 +36,16 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import scaleUpem, TTFont
 from functools import partial
-from humpy_cytoolz import keyfilter
+from humpy_cytoolz import compose
 from hunterMakesPy import raiseIfNone
-from Integrated_Code_Fire import headFlagsHinting, settingsPackage
-from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK
-from itertools import chain
+from Integrated_Code_Fire import settingsPackage
+from Integrated_Code_Fire.archivist import (
+	archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK, archivistMakesUnicodesSymbols)
+from itertools import chain, product as CartesianProduct
 from more_itertools import consume
-from operator import attrgetter, methodcaller
+from operator import attrgetter, eq, methodcaller
 from typing import TYPE_CHECKING
-import regex
+import uharfbuzz
 
 if TYPE_CHECKING:
 	from collections.abc import Iterable
@@ -56,24 +59,27 @@ if TYPE_CHECKING:
 	from pathlib import Path
 	from typing import Literal
 
-def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesExisting: frozenset[int], fontWestern: TTFont) -> None:
-	"""Keep unmapped standalone math symbols and `settingsPackage.unicodesJuliaMono`, and scale the open JuliaMono font.
+def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesExisting: frozenset[int], subsetOptions: subset.Options, fontWestern: TTFont) -> None:
+	"""Retain the symbols that an open JuliaMono font contributes, and fit them to the western font.
 
 	Parameters
 	----------
 	fontSymbols : TTFont
 		Open JuliaMono font to subset in place.
 	unicodesExisting : frozenset[int]
-		Code points provided by the western and CJK fonts.
+		Code points of the western and CJK fonts.
+	subsetOptions : subset.Options
+		FontTools options controlling retained glyphs, layout features, and tables.
 	fontWestern : TTFont
-		Western font supplying the coordinate scale and text metrics.
+		Western font supplying the em size and text metrics.
+
+	See Also
+	--------
+	`Integrated_Code_Fire.archivist.archivistMakesUnicodesSymbols`
+		Select the retained code points.
 	"""
-	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
-		bidi_closure=False, glyph_names=True, hinting=False, layout_features=[]))
-	mathSymbol: regex.Pattern[str] = regex.compile(r'(?V1)[\p{Math}--[\p{M}\p{Cf}]]')
-	unicodes: frozenset[int] = archivistMakesUnicodes(fontSymbols) - unicodesExisting
-	subsetter.populate(unicodes=chain(filter(lambda unicode: mathSymbol.fullmatch(chr(unicode)), unicodes)
-		, unicodes & settingsPackage.unicodesJuliaMono))
+	subsetter: subset.Subsetter = subset.Subsetter(subsetOptions)
+	subsetter.populate(unicodes=archivistMakesUnicodesSymbols(archivistMakesUnicodes(fontSymbols), unicodesExisting))
 	subsetter.subset(fontSymbols)
 	unitsPerEm: int = fontWestern['head'].unitsPerEm
 	if fontSymbols['head'].unitsPerEm != unitsPerEm:
@@ -127,18 +133,21 @@ def _narrowGlyph(ttFont: TTFont, width: int, glyphNameSource: str, glyphName: st
 	ttFont['glyf'][glyphName] = glyph
 	ttFont['hmtx'][glyphName] = (widthHalf, glyph.xMin)
 
-def machinistSubsetsLocale(fontCJK: TTFont, languageOpenType: str) -> None:
-	"""Keep the mapped CJK repertoire and the selected locale's substitutions.
+def machinistSubsetsLocale(fontCJK: TTFont, BCP47: str) -> None:
+	"""Keep the mapped CJK repertoire and the substitutions of one locale's language.
 
 	Parameters
 	----------
 	fontCJK : TTFont
 		Open prepared CJK font to subset in place.
-	languageOpenType : str
-		OpenType language system tag of the locale.
+	BCP47 : str
+		BCP 47 language tag of the locale. Each script keeps its default language system and each
+		language system whose OpenType tag `uharfbuzz.ot_tag_to_language` maps to `BCP47`.
 	"""
-	scriptTags: tuple[str, ...] = tuple(map(attrgetter('ScriptTag'), fontCJK['GSUB'].table.ScriptList.ScriptRecord))
-	layoutScripts: list[str] = [*map('{}.dflt'.format, scriptTags), *map(f'{{}}.{languageOpenType}'.format, scriptTags)]
+	scriptRecords: list[otTables.ScriptRecord] = fontCJK['GSUB'].table.ScriptList.ScriptRecord
+	languageTags: frozenset[str] = frozenset(filter(compose(partial(eq, BCP47.casefold()), uharfbuzz.ot_tag_to_language, str)
+		, map(attrgetter('LangSysTag'), chain.from_iterable(map(attrgetter('Script.LangSysRecord'), scriptRecords)))))
+	layoutScripts: list[str] = list(map('.'.join, CartesianProduct(map(attrgetter('ScriptTag'), scriptRecords), ['dflt', *languageTags])))
 	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
 		glyph_names=True, layout_features='*', layout_scripts=layoutScripts, name_IDs=['*'],
 		name_languages=['*'], name_legacy=True, notdef_outline=True, passthrough_tables=True))
@@ -178,24 +187,15 @@ def machinistSubsetsCID(pathFilename: Path, unicodesWestern: Iterable[int], subs
 	`machinistRemovesFeatures`
 		Inspect the removal of the vertical features before subsetting.
 
-	Character Selection
-	-------------------
-	The excluded code points are removed from the character map before subsetting, and the subset
-	requests the remaining code points. The subset therefore omits every excluded code point, even
-	one whose glyph a retained code point shares, and even one that a closure of the subsetter, such
-	as the bidi mirroring closure, would otherwise add.
-
-	The vertical features are also removed before subsetting. Otherwise, the subsetter would retain
-	each vertical glyph form that a vertical feature substitutes for a retained glyph.
+	Vertical Forms
+	--------------
+	The vertical features are removed before subsetting. Otherwise, the subsetter would retain each
+	vertical glyph form that a vertical feature substitutes for a retained glyph.
 	"""
 	ttFont: TTFont = TTFont(pathFilename)
 	unicodesCJK: frozenset[int] = archivistMakesUnicodesCJK(ttFont['cmap'].buildReversed(), unicodesWestern
 		, archivistGetsGlyphNamesVerticalOnly(ttFont))
 	machinistRemovesFeatures(ttFont, settingsPackage.featureTagsVertical)
-	# NOTE The bidi mirroring closure of `subset.Subsetter` adds the mirror of each requested code point that the font maps,
-	# such as U+2245 for U+224C. A code point that the font no longer maps cannot return.
-	for cmapSubtable in ttFont['cmap'].tables:
-		cmapSubtable.cmap = keyfilter(unicodesCJK.__contains__, cmapSubtable.cmap)
 	subsetter: subset.Subsetter = subset.Subsetter(subsetOptions)
 	subsetter.populate(unicodes=unicodesCJK)
 	subsetter.subset(ttFont)
@@ -276,6 +276,7 @@ def machinistMergesTTFFonts(*pathFilenamesFonts: Path) -> TTFont:
 	`Integrated_Code_Fire.go.goMerge`
 		Merge the configured western and CJK combinations and save release font files.
 	"""
+	headFlagsHinting: int = 0b0001_1100
 	ttFont: TTFont = Merger().merge(pathFilenamesFonts)
 	with TTFont(pathFilenamesFonts[0], lazy=True) as ttFontFirst:
 		ttFont['head'].flags = (ttFont['head'].flags & ~headFlagsHinting) | (ttFontFirst['head'].flags & headFlagsHinting)
@@ -321,6 +322,7 @@ def machinistSortsFeatureRecords(ttFont: TTFont) -> None:
 	systems and of the feature variations. The features, their lookups, and shaping do not change.
 	The font remains open and is not saved.
 	"""
+	noRequiredFeature: int = 0xFFFF
 	tableTags: tuple[Literal['GSUB', 'GPOS'], ...] = ('GSUB', 'GPOS')
 	for tableTag in tableTags:
 		if tableTag in ttFont:
@@ -333,8 +335,7 @@ def machinistSortsFeatureRecords(ttFont: TTFont) -> None:
 			for scriptRecord in table.ScriptList.ScriptRecord:
 				for langSys in filter(None, [scriptRecord.Script.DefaultLangSys, *map(attrgetter('LangSys'), scriptRecord.Script.LangSysRecord)]):
 					langSys.FeatureIndex = sorted(map(indexSortedFromIndex.__getitem__, langSys.FeatureIndex))
-					# NOTE `0xFFFF` means the language system has no required feature.
-					if langSys.ReqFeatureIndex != 0xFFFF:
+					if langSys.ReqFeatureIndex != noRequiredFeature:
 						langSys.ReqFeatureIndex = indexSortedFromIndex[langSys.ReqFeatureIndex]
 
 			featureVariations: otTables.FeatureVariations | None = getattr(table, 'FeatureVariations', None)

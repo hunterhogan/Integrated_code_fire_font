@@ -32,6 +32,8 @@ Character selection functions
 		Obtain the code points of a span of consecutive Unicode blocks.
 	archivistMakesUnicodesCJK
 		Select the code points that a CJK font contributes to a merged font.
+	archivistMakesUnicodesSymbols
+		Select the code points that a JuliaMono font contributes to a merged font.
 """
 from __future__ import annotations
 
@@ -62,14 +64,15 @@ def archivistGetsLocales() -> dict[str, LocaleIn]:
 	-------
 	dictionaryLocales : dict[str, LocaleIn]
 		New mapping for `"Hong_Kong"`, `"Japan"`, `"Korea"`, `"Simplified_Chinese"`, and
-		`"Taiwan"`. Each value contains the display label and both Source Han Mono locale codes.
+		`"Taiwan"`. Each value contains the display label, both Source Han Mono locale codes, and the
+		BCP 47 language tag.
 	"""
 	return {
-		'Hong_Kong': LocaleIn('Hong_Kong', '香港', AdobeHan='HK', AdobeHanOTC='HC'),
-		'Japan': LocaleIn('Japan', '日本', AdobeHan='JP', AdobeHanOTC='J'),
-		'Korea': LocaleIn('Korea', '한국인', AdobeHan='KR', AdobeHanOTC='K'),
-		'Simplified_Chinese': LocaleIn('Simplified_Chinese', '简化字', AdobeHan='CN', AdobeHanOTC='SC'),
-		'Taiwan': LocaleIn('Taiwan', '台灣', AdobeHan='TW', AdobeHanOTC='TC'),
+		'Hong_Kong': LocaleIn('Hong_Kong', '香港', AdobeHan='HK', AdobeHanOTC='HC', BCP47='zh-HK'),
+		'Japan': LocaleIn('Japan', '日本', AdobeHan='JP', AdobeHanOTC='J', BCP47='ja'),
+		'Korea': LocaleIn('Korea', '한국인', AdobeHan='KR', AdobeHanOTC='K', BCP47='ko'),
+		'Simplified_Chinese': LocaleIn('Simplified_Chinese', '简化字', AdobeHan='CN', AdobeHanOTC='SC', BCP47='zh-Hans'),
+		'Taiwan': LocaleIn('Taiwan', '台灣', AdobeHan='TW', AdobeHanOTC='TC', BCP47='zh-Hant'),
 	}
 
 def archivistGetsWeights() -> dict[str, WeightIn]:
@@ -415,3 +418,22 @@ def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicode
 		, settingsPackage.unicodesJuliaMono
 		, chain.from_iterable(starmap(archivistMakesRangeBlocks, settingsPackage.blocksExclude))))
 	return frozenset(chain.from_iterable(keyfilter(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude
+
+def archivistMakesUnicodesSymbols(unicodes: frozenset[int], unicodesExisting: Iterable[int]) -> frozenset[int]:
+	"""Select the code points that a JuliaMono font contributes to a merged font.
+
+	Parameters
+	----------
+	unicodes : frozenset[int]
+		Code points of the JuliaMono font.
+	unicodesExisting : Iterable[int]
+		Code points of the western and CJK fonts. Those fonts supply these characters.
+
+	Returns
+	-------
+	unicodesSymbols : frozenset[int]
+		Code points in `unicodes` that match `settingsPackage.patternJuliaMono` or that are in
+		`settingsPackage.unicodesJuliaMono`, except code points in `unicodesExisting`.
+	"""
+	return frozenset(chain(filter(compose(settingsPackage.patternJuliaMono.fullmatch, chr), unicodes)
+		, unicodes & settingsPackage.unicodesJuliaMono)).difference(unicodesExisting)

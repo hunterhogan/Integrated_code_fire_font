@@ -13,6 +13,8 @@ Contents
 Functions
 	castCID
 		Compile CJK source fonts for selected locales, styles, and weights.
+	getAutohintArguments
+		Obtain the `ttfautohint` option arguments from a Fira Code build script.
 	prepareGlyphs
 		Store western fonts with the configured mappings and em size.
 	subsetCID
@@ -27,8 +29,8 @@ from concurrent.futures import as_completed, Future, ProcessPoolExecutor
 from fontTools.ttLib import scaleUpem, TTFont
 from hunterMakesPy.parseParameters import defineConcurrencyLimit
 from Integrated_Code_Fire import (
-	autohintOptionsDEFAULT, headFlagsIntegerPPEM, LocaleIn, PackageSettings, pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT,
-	pathRootJuliaMonoDEFAULT, settingsPackage, subsetOptionsDEFAULT, WeightIn)
+	LocaleIn, PackageSettings, pathFilenameFiraCode_build_ttfDEFAULT, pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT,
+	pathRootJuliaMonoDEFAULT, settingsPackage, subsetOptionsDEFAULT, subsetOptionsSymbolsDEFAULT, WeightIn)
 from Integrated_Code_Fire.archivist import (
 	archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesUnicodes)
 from Integrated_Code_Fire.foundry import smithyCasts_afdko, smithyCastsFromGlyphs
@@ -40,16 +42,35 @@ from itertools import chain, product as CartesianProduct
 from more_itertools import consume
 from operator import attrgetter, methodcaller
 from tqdm import tqdm
-from ttfautohint import ttfautohint
 from typing import TYPE_CHECKING
+import io
+import shlex
+import ttfautohint
 
 if TYPE_CHECKING:
-	from collections.abc import Iterable
+	from collections.abc import Iterable, Sequence
 	from fontTools import subset
 	from pathlib import Path
-	from ttfautohint.options import UserOptions
 
-def prepareGlyphs(listPathFilenamesTTFont: Iterable[Path], autohintOptions: UserOptions, *, CPUlimit: bool | float | int | None = 1) -> Iterable[Path]:
+def getAutohintArguments(textBuild_ttf: str) -> list[str]:
+	"""Obtain the `ttfautohint` option arguments from a Fira Code build script.
+
+	(AI generated docstring)
+
+	Parameters
+	----------
+	textBuild_ttf : str
+		Text of Fira Code `script/build_ttf.sh`.
+
+	Returns
+	-------
+	autohintArguments : list[str]
+		Arguments of the first line that begins with `ttfautohint `, without the command and the
+		input and output file arguments that end the line.
+	"""
+	return shlex.split(next(filter(methodcaller('startswith', 'ttfautohint '), map(str.strip, textBuild_ttf.splitlines()))))[1:-2]
+
+def prepareGlyphs(listPathFilenamesTTFont: Iterable[Path], autohintArguments: Sequence[str], *, CPUlimit: bool | float | int | None = 1) -> Iterable[Path]:
 	"""Prepare western fonts with the configured character mappings and em size.
 
 	(AI generated docstring)
@@ -59,8 +80,8 @@ def prepareGlyphs(listPathFilenamesTTFont: Iterable[Path], autohintOptions: User
 	listPathFilenamesTTFont : Iterable[Path]
 		Compiled western fonts. Input stems follow the source directory name and a hyphen, then
 		the weight label; output filenames retain the weight label and extension.
-	autohintOptions : UserOptions
-		Keyword options for `ttfautohint.ttfautohint`, normally `autohintOptionsDEFAULT`.
+	autohintArguments : Sequence[str]
+		Option arguments of the `ttfautohint` command, normally from `getAutohintArguments`.
 	CPUlimit : bool | float | int | None = 1
 		Accepted concurrency setting. Preparation remains sequential regardless of this value.
 
@@ -98,6 +119,7 @@ def prepareGlyphs(listPathFilenamesTTFont: Iterable[Path], autohintOptions: User
 	"""
 	_workersMaximum: int = defineConcurrencyLimit(limit=CPUlimit)
 
+	headFlagsIntegerPPEM: int = 0b0000_1000
 	listPathFilenames: list[Path] = []
 
 	if settingsPackage.unitsPerEm == 2000:
@@ -114,8 +136,9 @@ def prepareGlyphs(listPathFilenamesTTFont: Iterable[Path], autohintOptions: User
 		ttFont['head'].flags |= headFlagsIntegerPPEM
 		weight: str = pathFilename.stem.removeprefix(f"{pathFilename.parent.name}-")
 		pathFilenameWrite: Path = pathWrite / f"{weight}{pathFilename.suffix}"
-		ttFont.save(pathFilenameWrite)
-		ttfautohint(**(autohintOptions | {'in_file': pathFilenameWrite, 'out_file': pathFilenameWrite}))
+		bufferUnhinted: io.BytesIO = io.BytesIO()
+		ttFont.save(bufferUnhinted)
+		pathFilenameWrite.write_bytes(ttfautohint.run(autohintArguments, input=bufferUnhinted.getvalue(), capture_output=True, check=True).stdout)
 		inspectorGradesWestern(pathFilenameWrite)
 		listPathFilenames.append(pathFilenameWrite)
 
@@ -346,7 +369,7 @@ def _cid(pathFilenameCID: Path, unicodesWestern: frozenset[int], subsetOptions: 
 	inspectorGradesAdvanceWidths(pathFilenameWrite, settingsPackage.width)
 	return pathFilenameWrite
 
-def subsetSymbols(pathRootJuliaMono: Path, fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1) -> frozenset[Path]:
+def subsetSymbols(pathRootJuliaMono: Path, subsetOptions: subset.Options, fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1) -> frozenset[Path]:
 	"""Store JuliaMono symbol subsets for the active locales, styles, and weights.
 
 	(AI generated docstring)
@@ -360,6 +383,8 @@ def subsetSymbols(pathRootJuliaMono: Path, fontFormat: str = 'ttf', *, CPUlimit:
 	----------
 	pathRootJuliaMono : Path
 		JuliaMono checkout containing the TrueType font files.
+	subsetOptions : subset.Options
+		FontTools options controlling retained glyphs, layout features, and tables.
 	fontFormat : str = 'ttf'
 		Extension of the prepared western fonts and CJK subsets. The symbol subsets keep the TrueType
 		outlines of JuliaMono and always use the `ttf` extension.
@@ -413,13 +438,14 @@ def subsetSymbols(pathRootJuliaMono: Path, fontFormat: str = 'ttf', *, CPUlimit:
 					, pathRootJuliaMono / f'JuliaMono-{weightJuliaMono}.ttf'
 					, dictionaryFontsWestern[weightIn.fontFamilyWestern]
 					, pathCID / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyCID)}.{fontFormat}"
+					, subsetOptions
 					, pathSymbols / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyWestern)}.ttf"
 				))
 
 		listPathFilenames.extend(claimTicket.result() for claimTicket in tqdm(as_completed(listClaimTickets), total=len(listClaimTickets), desc="Subsetting JuliaMono"))
 	return frozenset(listPathFilenames)
 
-def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenameCJK: Path, pathFilenameWrite: Path) -> Path:
+def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenameCJK: Path, subsetOptions: subset.Options, pathFilenameWrite: Path) -> Path:
 	"""I use this worker to save a JuliaMono symbol subset scaled to its western font.
 
 	(AI generated docstring)
@@ -432,6 +458,8 @@ def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenam
 		Prepared western font supplying the excluded code points, the em size, and the text metrics.
 	pathFilenameCJK : Path
 		Prepared CJK subset supplying the other excluded code points.
+	subsetOptions : subset.Options
+		FontTools subsetting options.
 	pathFilenameWrite : Path
 		Destination TTF file in the prepared symbols warehouse.
 
@@ -445,7 +473,7 @@ def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenam
 	The output file is replaced with the subset. The input files are retained.
 	"""
 	with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameJuliaMono) as fontSymbols:
-		machinistSubsetsSymbols(fontSymbols, archivistMakesUnicodes(fontWestern) | archivistGetsUnicodes(pathFilenameCJK), fontWestern)
+		machinistSubsetsSymbols(fontSymbols, archivistMakesUnicodes(fontWestern) | archivistGetsUnicodes(pathFilenameCJK), subsetOptions, fontWestern)
 		fontSymbols.save(pathFilenameWrite)
 	return pathFilenameWrite
 
@@ -465,7 +493,7 @@ if __name__ == "__main__":
 		valetClonesRepository(pathFilenameFiraCodeGlyphsDEFAULT.parent)
 		pathTTFont = smithyCastsFromGlyphs(pathFilenameFiraCodeGlyphsDEFAULT, 1, [fontFormat])
 		listPathFilenamesTTFont = pathTTFont.glob(f"*.{fontFormat}")
-		prepareGlyphs(listPathFilenamesTTFont, autohintOptionsDEFAULT, CPUlimit=CPUlimit)
+		prepareGlyphs(listPathFilenamesTTFont, getAutohintArguments(pathFilenameFiraCode_build_ttfDEFAULT.read_text(encoding='utf-8')), CPUlimit=CPUlimit)
 	else:
 		pathTTFont = None
 
@@ -481,7 +509,7 @@ if __name__ == "__main__":
 		listPathFilenamesWorkbench: frozenset[Path] = frozenset()
 
 	if doSymbols:
-		subsetSymbols(valetClonesRepository(pathRootJuliaMonoDEFAULT), fontFormat=fontFormat, CPUlimit=CPUlimit)
+		subsetSymbols(valetClonesRepository(pathRootJuliaMonoDEFAULT), subsetOptionsSymbolsDEFAULT, fontFormat=fontFormat, CPUlimit=CPUlimit)
 
 	if doCleanUp:
 		if pathTTFont:

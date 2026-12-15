@@ -6,7 +6,7 @@ Contents
 --------
 Classes
 	LocaleIn
-		Store locale labels for filenames, display names, and Source Han Mono source files.
+		Store locale labels for filenames, display names, Source Han Mono source files, and BCP 47.
 	WeightIn
 		Store weight labels for western fonts, CJK fonts, and Integrated Code 火.
 """
@@ -32,11 +32,15 @@ class LocaleIn(NamedTuple):
 		Source Han Mono locale code used in character maps, such as `"JP"`.
 	AdobeHanOTC : str
 		Source Han Mono locale code used in collection source filenames, such as `"J"`.
+	BCP47 : str
+		BCP 47 language tag, such as `"zh-HK"`, in the form that `uharfbuzz.ot_tag_to_language` returns
+		for the locale's OpenType language tag.
 	"""
 	ascii: str
 	IntegratedCode火: str
 	AdobeHan: str
 	AdobeHanOTC: str
+	BCP47: str
 
 class WeightIn(NamedTuple):
 	"""Store matching weight labels for western fonts, CJK fonts, and Integrated Code 火.

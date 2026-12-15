@@ -34,17 +34,7 @@ Types
 	WeightIn
 		Store matching weight identifiers for the font families and source files.
 Settings
-	autohintOptionsDEFAULT
-		Provide the `ttfautohint` options applied to prepared western fonts.
-	boxOfCheckIDsHinting
-		Select the FontBakery checks for hinted western fonts.
-	boxOfCheckIDsMerged
-		Select the FontBakery checks for merged fonts.
-	headFlagsHinting
-		Select the `head.flags` bits that describe TrueType instructions.
-	headFlagsIntegerPPEM
-		Select the `head.flags` bit that forces integer ppem for hinted fonts.
-	lookupRepositoryURL
+	lookupURLRepository
 		Map the directory name of each font source repository to its clone URL.
 	pathFilenameFiraCode_build_ttfDEFAULT
 		Locate the expected Fira Code TrueType build script.
@@ -58,8 +48,8 @@ Settings
 		Provide the active configuration shared by the build operations.
 	subsetOptionsDEFAULT
 		Provide the shared CJK subsetting options.
-	textFiraCodeLigatures
-		Provide programming text whose shaping in merged fonts must equal its shaping in Fira Code.
+	subsetOptionsSymbolsDEFAULT
+		Provide the JuliaMono subsetting options.
 """
 from __future__ import annotations
 
@@ -67,9 +57,8 @@ from Integrated_Code_Fire._theTypes import LocaleIn as LocaleIn, WeightIn as Wei
 
 # isort: split
 from Integrated_Code_Fire._theSSOT import (
-	autohintOptionsDEFAULT as autohintOptionsDEFAULT, boxOfCheckIDsHinting as boxOfCheckIDsHinting, boxOfCheckIDsMerged as boxOfCheckIDsMerged,
-	headFlagsHinting as headFlagsHinting, headFlagsIntegerPPEM as headFlagsIntegerPPEM, lookupRepositoryURL as lookupRepositoryURL,
-	PackageSettings as PackageSettings, pathFilenameFiraCode_build_ttfDEFAULT as pathFilenameFiraCode_build_ttfDEFAULT,
+	lookupURLRepository as lookupURLRepository, PackageSettings as PackageSettings,
+	pathFilenameFiraCode_build_ttfDEFAULT as pathFilenameFiraCode_build_ttfDEFAULT,
 	pathFilenameFiraCodeGlyphsDEFAULT as pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT as pathRootAdobeHanDEFAULT,
 	pathRootJuliaMonoDEFAULT as pathRootJuliaMonoDEFAULT, settingsPackage as settingsPackage, subsetOptionsDEFAULT as subsetOptionsDEFAULT,
-	textFiraCodeLigatures as textFiraCodeLigatures)
+	subsetOptionsSymbolsDEFAULT as subsetOptionsSymbolsDEFAULT)

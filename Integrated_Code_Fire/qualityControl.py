@@ -5,7 +5,7 @@
 The build calls `inspectorGradesWestern`, `inspectorGradesCJK`, and `inspectorGradesMerged` after
 it saves each font, so problems appear while the build runs. Each grade writes its findings to
 standard output and returns the most severe FontBakery status. The module entry point runs the
-checks that are slow, that need the Fira Code source checkout, or that only inform.
+checks that are slow or that only inform.
 
 Contents
 --------
@@ -22,8 +22,6 @@ Functions
 		Find TrueType glyphs whose left side bearing differs from the outline.
 	inspectorGradesWestern
 		Grade one prepared western font.
-	inspectorParsesAutohintArguments
-		Obtain the `ttfautohint` option arguments from a Fira Code build script.
 	inspectorRunsFontBakery
 		Run selected FontBakery checks on fonts.
 """
@@ -35,16 +33,12 @@ from fontbakery.fonts_profile import get_module, profile_factory, setup_context
 from fontbakery.reporters.terminal import TerminalReporter
 from fontbakery.status import ERROR, FAIL, FATAL, INFO, PASS, WARN
 from fontTools.ttLib import TTFont
-from Integrated_Code_Fire import (
-	autohintOptionsDEFAULT, boxOfCheckIDsHinting, boxOfCheckIDsMerged, pathFilenameFiraCode_build_ttfDEFAULT, settingsPackage,
-	textFiraCodeLigatures)
+from Integrated_Code_Fire import settingsPackage
 from Integrated_Code_Fire.archivist import archivistGetsUnicodes
-from Integrated_Code_Fire.logistics import valetClonesRepository, valetGetsWesternFontPathFilename
+from Integrated_Code_Fire.logistics import valetGetsWesternFontPathFilename
 from itertools import compress
-from operator import attrgetter, itemgetter, methodcaller, ne
-from ttfautohint.options import format_kwargs
+from operator import attrgetter, itemgetter, ne
 from typing import TYPE_CHECKING
-import shlex
 import sys
 import uharfbuzz
 
@@ -197,10 +191,11 @@ def inspectorGradesWestern(pathFilename: Path) -> Status:
 	Returns
 	-------
 	status : Status
-		The most severe status of the hinting checks in `boxOfCheckIDsHinting`, the advance width
-		grid, and the side bearings.
+		The most severe status of the FontBakery hinting checks, the advance width grid, and the side
+		bearings.
 	"""
-	return max(inspectorRunsFontBakery([pathFilename], boxOfCheckIDsHinting)
+	boxOfCheckIDs: tuple[str, ...] = ('integer_ppem_if_hinted', 'smart_dropout')
+	return max(inspectorRunsFontBakery([pathFilename], boxOfCheckIDs)
 		, inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
 		, inspectorGradesSideBearings(pathFilename)
 	)
@@ -239,43 +234,45 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 	Returns
 	-------
 	status : Status
-		The most severe status of the FontBakery checks in `boxOfCheckIDsMerged`, the advance
-		width grid, the side bearings, and two shaping comparisons. The western comparison shapes
-		`textFiraCodeLigatures` and every character of the western font. The CJK comparison shapes
-		every character that only the CJK font contributes.
+		The most severe status of the FontBakery checks, the advance width grid, the side bearings,
+		and two shaping comparisons. The western comparison shapes `textFiraCodeLigatures` and every
+		character of the western font. The CJK comparison shapes every character that only the CJK
+		font contributes.
 	"""
+	boxOfCheckIDs: tuple[str, ...] = (
+		'integer_ppem_if_hinted'
+		, 'mandatory_glyphs'
+		, 'name/family_and_style_max_length'
+		, 'name/trailing_spaces'
+		, 'opentype/font_version'
+		, 'opentype/glyf_unused_data'
+		, 'opentype/loca/maxp_num_glyphs'
+		, 'opentype/maxadvancewidth'
+		, 'opentype/name/empty_records'
+		, 'opentype/name/match_familyname_fullfont'
+		, 'ots'
+		, 'required_tables'
+		, 'smart_dropout'
+		, 'unique_glyphnames'
+		, 'whitespace_widths'
+	)
+	textFiraCodeLigatures: str = (
+		'-> => == === != !== <= >= <=> <!-- --> |> <| ||> www ** *** /* */ // /// :: ::: := =:= ..= .. ... ?. ?? ;; '
+		'0xFF 1:2 a*b #{ #[ #( #? #_ ]# {| |} [| |] </ /> </> <> ~~> ~> ~- -~ ~@ <~> <~~ <<- <<= >>= >>- ++ +++ '
+		'|||> <||| ||= |= ^= $> <$> <*> <+> <|> && ||'
+	)
 	unicodesWestern: frozenset[int] = archivistGetsUnicodes(pathFilenameWestern)
 	unicodesCJK: frozenset[int] = archivistGetsUnicodes(pathFilenameCJK)
-	return max(inspectorRunsFontBakery([pathFilename], boxOfCheckIDsMerged)
+	return max(inspectorRunsFontBakery([pathFilename], boxOfCheckIDs)
 		, inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
 		, inspectorGradesSideBearings(pathFilename)
 		, inspectorComparesShaping(pathFilename, pathFilenameWestern, textFiraCodeLigatures + ''.join(map(chr, unicodesWestern)))
 		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(map(chr, unicodesCJK - unicodesWestern)))
 	)
 
-def inspectorParsesAutohintArguments(textBuild_ttf: str) -> list[str]:
-	"""Obtain the `ttfautohint` option arguments from a Fira Code build script.
-
-	(AI generated docstring)
-
-	Parameters
-	----------
-	textBuild_ttf : str
-		Text of Fira Code `script/build_ttf.sh`.
-
-	Returns
-	-------
-	autohintArguments : list[str]
-		Arguments of the first line that begins with `ttfautohint `, without the command and the
-		input and output file arguments that end the line.
-	"""
-	return shlex.split(next(filter(methodcaller('startswith', 'ttfautohint '), map(str.strip, textBuild_ttf.splitlines()))))[1:-2]
-
 if __name__ == '__main__':
 	fontFormat: str = 'ttf'
 
-	# Compare `autohintOptionsDEFAULT` with the Fira Code source checkout, which changes only when Fira Code changes.
-	doAutohintArguments: bool = True
 	# Report the file size cost of hinting, which only informs.
 	doHintingImpact: bool = True
 	# Run the entire FontBakery universal profile, which takes about 5 minutes per merged font and reports
@@ -285,15 +282,6 @@ if __name__ == '__main__':
 	listPathFilenamesWestern: list[Path] = [*valetGetsWesternFontPathFilename(fontFormat).values()]
 
 	listStatus: list[Status] = [PASS]
-
-	if doAutohintArguments:
-		valetClonesRepository(pathFilenameFiraCode_build_ttfDEFAULT.parents[1])
-		autohintArgumentsFiraCode: list[str] = inspectorParsesAutohintArguments(pathFilenameFiraCode_build_ttfDEFAULT.read_text(encoding='utf-8'))
-		autohintArguments: list[str] = format_kwargs(**autohintOptionsDEFAULT)
-		if frozenset(autohintArgumentsFiraCode) != frozenset(autohintArguments):
-			message: str = f"I received `{autohintArguments = }` from `autohintOptionsDEFAULT`, but Fira Code `build_ttf.sh` uses `{autohintArgumentsFiraCode = }`."
-			sys.stdout.write(f"{message}\n")
-			listStatus.append(FAIL)
 
 	if doHintingImpact:
 		listStatus.append(inspectorRunsFontBakery(listPathFilenamesWestern, ['hinting_impact'], succinct=False))

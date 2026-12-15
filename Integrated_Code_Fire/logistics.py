@@ -30,7 +30,7 @@ from concurrent.futures import as_completed, Future, ProcessPoolExecutor
 from contextlib import closing
 from dulwich.client import get_transport_and_path
 from humpy_cytoolz import compose_left
-from Integrated_Code_Fire import LocaleIn, lookupRepositoryURL, settingsPackage, WeightIn
+from Integrated_Code_Fire import LocaleIn, lookupURLRepository, settingsPackage, WeightIn
 from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsWeights
 from pathlib import Path
 from tqdm import tqdm
@@ -130,7 +130,7 @@ def valetClonesRepository(pathRepository: Path) -> Path:
 	Parameters
 	----------
 	pathRepository : Path
-		Checkout directory. The directory name selects the URL from `lookupRepositoryURL`.
+		Checkout directory. The directory name selects the URL from `lookupURLRepository`.
 
 	Returns
 	-------
@@ -143,10 +143,10 @@ def valetClonesRepository(pathRepository: Path) -> Path:
 	updated nor otherwise changed. Cloning does not need a Git installation.
 	"""
 	if not pathRepository.exists():
-		client, path = get_transport_and_path(lookupRepositoryURL[pathRepository.name])
+		client, path = get_transport_and_path(lookupURLRepository[pathRepository.name])
 		with closing(client), tqdm(bar_format='{desc}', leave=False) as tqdmFetch:
 			client.clone(path, str(pathRepository), depth=1, ref_prefix=[b'HEAD', b'refs/heads/'], protocol_version=2
-				, origin_url=lookupRepositoryURL[pathRepository.name]
+				, origin_url=lookupURLRepository[pathRepository.name]
 				, progress=compose_left(bytes.decode, str.strip, tqdmFetch.set_description_str)).close()
 	return pathRepository
 

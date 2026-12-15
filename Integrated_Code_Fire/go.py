@@ -21,7 +21,6 @@ from fontTools.ttLib import TTFont
 from hunterMakesPy.parseParameters import defineConcurrencyLimit
 from hunterMakesPy.semiotics import ansiColor, ansiColorReset
 from Integrated_Code_Fire import LocaleIn, settingsPackage, WeightIn
-from Integrated_Code_Fire._theSSOT import lookupLanguageOpenType
 from Integrated_Code_Fire.archivist import (
 	archivistGetsLocales, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesNameIDMetadata, archivistUpdatesMetadata)
 from Integrated_Code_Fire.logistics import packerMakesAssets, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench
@@ -109,7 +108,7 @@ def goMerge(fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1)
 				, archivistMakesNameIDMetadata(weightIn.IntegratedCode火, fontFamily.replace(' ', ''), fontFamily)
 				, settingsPackage.pathWorkbenchFonts / f"{archivistMakesFilenameStem(settingsPackage.fontFamily.replace(' ', ''), localeIn.IntegratedCode火, style, weightIn.IntegratedCode火, '')}.{fontFormat}"
 				, pathSymbols / f"{archivistMakesFilenameStem(None, localeIn.ascii, style, weightIn.fontFamilyWestern)}.ttf"
-				, lookupLanguageOpenType[locale]
+				, localeIn.BCP47
 			))
 
 		listPathFilenames: list[Path] = list(map(
@@ -121,7 +120,7 @@ def goMerge(fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1)
 
 def _mergeFont(
 	pathFilenameWestern: Path, pathFilenameCJK: Path, nameIDmetadata: dict[int, str], pathFilenameWrite: Path
-	, pathFilenameSymbols: Path, languageOpenType: str
+	, pathFilenameSymbols: Path, BCP47: str
 ) -> Path:
 	"""I use this worker to save one merged western and CJK font with release metadata.
 
@@ -139,8 +138,9 @@ def _mergeFont(
 		Destination for the merged font. Parent directories are created.
 	pathFilenameSymbols : Path
 		Prepared JuliaMono subset that supplies the additional symbols.
-	languageOpenType : str
-		OpenType language system tag to retain when subsetting the prepared CJK font.
+	BCP47 : str
+		BCP 47 language tag of the locale, whose language systems the prepared CJK font retains if
+		the merged font would otherwise exceed the glyph limit.
 
 	Returns
 	-------
@@ -160,7 +160,7 @@ def _mergeFont(
 		pathFilenameCJKMerge: Path = pathFilenameCJK
 		with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameCJK) as fontCJK, TTFont(pathFilenameSymbols, lazy=True) as fontSymbols:
 			if 0xFFFF < fontWestern['maxp'].numGlyphs + fontCJK['maxp'].numGlyphs + fontSymbols['maxp'].numGlyphs:
-				machinistSubsetsLocale(fontCJK, languageOpenType)
+				machinistSubsetsLocale(fontCJK, BCP47)
 				pathFilenameCJKMerge = Path(directory) / pathFilenameCJK.name
 				fontCJK.save(pathFilenameCJKMerge)
 
