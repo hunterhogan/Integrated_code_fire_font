@@ -2,11 +2,11 @@
 
 (AI generated docstring)
 
-You can populate the warehouse with western fonts, CJK subsets, and JuliaMono symbol subsets ready
-to merge. Western preparation applies configured character mappings and optional scaling. CJK
+You can populate the warehouse with western fonts, CJK subsets, and JuliaMono subsets ready to
+merge. Western preparation applies configured character mappings and optional scaling. CJK
 preparation compiles source fonts, retains the stored character selections, and adjusts
-horizontal spacing. Symbol preparation retains the JuliaMono math symbols that neither the western
-nor the CJK font maps, and the code points in `settingsPackage.unicodesJuliaMono`.
+horizontal spacing. JuliaMono preparation retains every character that the CJK subset does not map,
+including the characters that the western font also maps.
 
 Contents
 --------
@@ -20,7 +20,7 @@ Functions
 	subsetCID
 		Store CJK subsets with TrueType or CFF outlines.
 	subsetSymbols
-		Store JuliaMono symbol subsets for the active locales, styles, and weights.
+		Store JuliaMono subsets for the active locales, styles, and weights.
 """
 from __future__ import annotations
 
@@ -31,8 +31,7 @@ from hunterMakesPy.parseParameters import defineConcurrencyLimit
 from Integrated_Code_Fire import (
 	LocaleIn, PackageSettings, pathFilenameFiraCode_build_ttfDEFAULT, pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT,
 	pathRootJuliaMonoDEFAULT, settingsPackage, subsetOptionsDEFAULT, subsetOptionsSymbolsDEFAULT, WeightIn)
-from Integrated_Code_Fire.archivist import (
-	archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem)
+from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem
 from Integrated_Code_Fire.foundry import smithyCasts_afdko, smithyCastsFromGlyphs
 from Integrated_Code_Fire.logistics import (
 	valetClonesRepository, valetCopiesToWorkbench, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench)
@@ -370,14 +369,16 @@ def _cid(pathFilenameCID: Path, unicodesWestern: frozenset[int], subsetOptions: 
 	return pathFilenameWrite
 
 def subsetSymbols(pathRootJuliaMono: Path, subsetOptions: subset.Options, fontFormat: str = 'ttf', *, CPUlimit: bool | float | int | None = 1) -> frozenset[Path]:
-	"""Store JuliaMono symbol subsets for the active locales, styles, and weights.
+	"""Store JuliaMono subsets for the active locales, styles, and weights.
 
 	(AI generated docstring)
 
-	You can prepare the symbol contribution to merged fonts. Each subset retains the standalone math
-	symbols that neither its western font nor its CJK subset maps, so the prepared western fonts
-	and CJK subsets must already be in the warehouse. Each subset also retains the code points in
-	`settingsPackage.unicodesJuliaMono`, which the CJK subsets omit.
+	You can prepare the JuliaMono contribution to merged fonts. Each subset retains every JuliaMono
+	character that its CJK subset does not map, such as math symbols, superscript letters, and the
+	code points in `settingsPackage.unicodesJuliaMono`, which the CJK subsets omit. Each subset also
+	retains the characters that its western font maps, because
+	`Integrated_Code_Fire.machineShop.machinistMergesSymbols` gives the western font priority during
+	the merge. The prepared western fonts and CJK subsets must already be in the warehouse.
 
 	Parameters
 	----------
@@ -386,8 +387,8 @@ def subsetSymbols(pathRootJuliaMono: Path, subsetOptions: subset.Options, fontFo
 	subsetOptions : subset.Options
 		FontTools options controlling retained glyphs, layout features, and tables.
 	fontFormat : str = 'ttf'
-		Extension of the prepared western fonts and CJK subsets. The symbol subsets keep the TrueType
-		outlines of JuliaMono and always use the `ttf` extension.
+		Extension of the prepared western fonts and CJK subsets. The JuliaMono subsets keep the
+		TrueType outlines of JuliaMono and always use the `ttf` extension.
 	CPUlimit : bool | float | int | None = 1
 		Worker limit. Positive integers select workers; negative integers reserve CPUs.
 		Fractions select proportions to use or reserve. `None`, `False`, and `0` use all CPUs;
@@ -402,13 +403,13 @@ def subsetSymbols(pathRootJuliaMono: Path, subsetOptions: subset.Options, fontFo
 	See Also
 	--------
 	`subsetCID`
-		Prepare the CJK subsets whose code points the symbol subsets omit.
+		Prepare the CJK subsets whose code points the JuliaMono subsets omit.
 	`Integrated_Code_Fire.go.goMerge`
-		Combine the prepared symbol subsets with the western fonts and CJK subsets.
+		Combine the prepared JuliaMono subsets with the western fonts and CJK subsets.
 
 	Scale and Metrics
 	-----------------
-	Each subset receives the em size and the `OS/2` text metrics of its western font. The western
+	Each subset receives the em size and the vertical metrics of its western font. The western
 	weight `"Retina"` uses JuliaMono `"Regular"`.
 
 	File Replacement
@@ -446,18 +447,18 @@ def subsetSymbols(pathRootJuliaMono: Path, subsetOptions: subset.Options, fontFo
 	return frozenset(listPathFilenames)
 
 def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenameCJK: Path, subsetOptions: subset.Options, pathFilenameWrite: Path) -> Path:
-	"""I use this worker to save a JuliaMono symbol subset scaled to its western font.
+	"""I use this worker to save a JuliaMono subset scaled to its western font.
 
 	(AI generated docstring)
 
 	Parameters
 	----------
 	pathFilenameJuliaMono : Path
-		JuliaMono TrueType font that supplies the symbols.
+		JuliaMono TrueType font to subset.
 	pathFilenameWestern : Path
-		Prepared western font supplying the excluded code points, the em size, and the text metrics.
+		Prepared western font that has priority and supplies the em size and the vertical metrics.
 	pathFilenameCJK : Path
-		Prepared CJK subset supplying the other excluded code points.
+		Prepared CJK subset supplying the excluded code points.
 	subsetOptions : subset.Options
 		FontTools subsetting options.
 	pathFilenameWrite : Path

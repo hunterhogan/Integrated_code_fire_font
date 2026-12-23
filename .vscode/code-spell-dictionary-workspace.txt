@@ -11,9 +11,12 @@ babelfont
 bbox
 begincidchar
 begincidrange
+Bopo
 bopomofo
 byteord
+calt
 Carrois
+ccmp
 cffsubr
 charstring
 Charstring
@@ -45,6 +48,7 @@ eexec
 endcidchar
 endcidrange
 familyname
+fina
 FMNDB
 fontbakery
 fontforge
@@ -69,15 +73,18 @@ glyphsets
 glyphslib
 gname
 GOADB
+googlefonts
 GPOS
 GSUB
 Halfwidth
 Hangugeo
+Hani
 Hanja
 Harf
 Hasklig
 HATTORI
 hhea
+Hira
 hmtx
 hotconv
 hsbw
@@ -91,6 +98,7 @@ keepends
 layercontents
 Layercontents
 loca
+locl
 loglevels
 Lunde
 lxml
@@ -100,6 +108,7 @@ Masataka
 maxadvancewidth
 maxp
 maxs
+medi
 mergefonts
 metainfo
 Metainfo
@@ -128,7 +137,9 @@ pyclipper
 pycparser
 rasterizers
 recalc
+rlig
 rotatefont
+rtlm
 Ryoko
 Sandoll
 Sarasa
@@ -163,6 +174,7 @@ unhinted
 unicodes
 Unihan
 Upem
+vendorspecific
 vharfbuzz
 vhea
 Vhea

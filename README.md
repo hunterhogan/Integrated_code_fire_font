@@ -50,8 +50,22 @@ Fira Code supplies the western characters and programming features. Source Han M
 selected CJK characters, including regional ideograph forms, kana, and hangul. The font combines
 these sources with spacing adjusted for a two-cell CJK width.
 
-[JuliaMono] supplies additional one-cell math symbols, including operators, arrows, and mathematical
-alphabets such as `𝒳` and `𝕜`.
+[JuliaMono] supplies all of its characters that the other two fonts do not supply, each one cell
+wide. Examples are math operators, arrows, mathematical alphabets such as `𝒳` and `𝕜`, superscript
+and subscript letters such as `ᵈ` and `ⱼ`, enclosed characters such as `①`, Braille, Arabic, and
+Hebrew. If Fira Code and JuliaMono both have a character, the font uses the Fira Code glyph.
+
+The font also includes JuliaMono's ligatures and OpenType features. Fira Code uses some of the same
+feature tags for different features, so those JuliaMono features have new tags in this font.
+
+| JuliaMono tag    | Tag in Integrated Code 火 |
+| ---------------- | ------------------------- |
+| `ss01` to `ss10` | `cv41` to `cv50`          |
+| `cv01` to `cv08` | `cv51` to `cv58`          |
+| `ss11` to `ss20` | `ss11` to `ss20`          |
+
+By default, text that has only Fira Code characters forms only the Fira Code ligatures. Therefore,
+a few JuliaMono ligatures, such as `::<`, do not form.
 
 Ligatures change how supported character combinations appear; the underlying text stays the same.
 Editors and terminals differ in their support for ligatures and OpenType features.
@@ -68,7 +82,7 @@ Integrated Code 火 brings together these font projects.
 - [Fira Mono] → [Fira Code] → [Fira Code HH], the source used for the western fonts.
 - [Source Han Sans] and [Source Code Pro] → [Source Han Mono], a pan-CJK relative of
   [Source Han Code JP].
-- [JuliaMono], the source of additional math symbols and of the enclosed letters and numbers.
+- [JuliaMono], the source of the characters that the other fonts do not supply.
 
 Fira Code is my favorite code-centric font. I also publish compiled Fira Code fonts in
 [my fork][Fira Code HH] for people who want Fira Code on its own.
@@ -119,9 +133,10 @@ With western glyphs.
 
    On Windows PowerShell, use `py -3.14 -m venv .venv` and `. .\.venv\Scripts\Activate.ps1`.
 
-Compiling the source fonts also requires local checkouts of [Fira Code HH] and [Source Han Mono].
-By default, the build expects `FiraCode/FiraCode.glyphs` and the `source-han-mono` checkout under
-this project's parent directory. Font settings and source locations are in
+Preparing the source fonts also requires local checkouts of [Fira Code HH], [Source Han Mono], and
+[JuliaMono]. By default, the build expects `FiraCode/FiraCode.glyphs` and the `source-han-mono` and
+`juliamono` checkouts under this project's parent directory. `chopShop.py` clones each checkout that
+it needs and does not find. Font settings and source locations are in
 [Integrated_Code_Fire/_theSSOT.py](Integrated_Code_Fire/_theSSOT.py).
 
 ### Build stages
@@ -139,21 +154,22 @@ the inputs you are changing.
    in the CJK font's own `featureTagsVertical` features, then removes those features so that the
    subset does not keep the glyphs. Change an exclusion in
    [_theSSOT.py](Integrated_Code_Fire/_theSSOT.py). The characters in `unicodesWidthHalf`, which
-   Source Han Mono draws two cells wide, receive one-cell glyphs. JuliaMono symbol subsets are
-   prepared under `warehouse/symbols`, one for each locale and weight: each keeps the math symbols
-   that neither its western font nor its CJK subset maps, and the characters in
-   `unicodesJuliaMono`, scaled to the western font. This stage clones `juliamono`
-   next to the project if the checkout is missing.
+   Source Han Mono draws two cells wide, receive one-cell glyphs. JuliaMono subsets are
+   prepared under `warehouse/symbols`, one for each locale and weight, and scaled to the western
+   font. Each JuliaMono subset keeps every JuliaMono character that its CJK subset does not map,
+   including the characters that the western font also maps.
 2. **Merging and packaging.** Run `python Integrated_Code_Fire/go.py` with the prepared warehouse
-   inputs. To fit the added symbols within the TrueType glyph limit, each font keeps its mapped CJK
-   characters and its own locale's glyph forms. The active configuration selects five locales
-   and six upright weights. Merged fonts go to `workbench/fonts` and locale ZIP archives to
-   `assets`. Packaging removes the temporary workbench files.
+   inputs. The merge gives Fira Code priority: Fira Code supplies each character that Fira Code and
+   JuliaMono both have. To fit the JuliaMono characters within the TrueType glyph limit, each font
+   keeps its mapped CJK characters and its own locale's glyph forms. The active configuration
+   selects five locales and six upright weights. Merged fonts go to `workbench/fonts` and locale
+   ZIP archives to `assets`. Packaging removes the temporary workbench files.
 
-Both stages check each font they write and print any problems; see
+The build checks the western, CJK, and merged fonts and prints any problems; see
 [qualityControl.py](Integrated_Code_Fire/qualityControl.py). Run
-`python -m Integrated_Code_Fire.qualityControl` for the slower checks, which also compare the
-hinting options with the Fira Code checkout.
+`python -m Integrated_Code_Fire.qualityControl` to measure how much hinting adds to the size of each
+western font. To also run every check in the FontBakery universal profile, which is slow, change
+`doUniversal` to `True` in that file.
 
 [![FontBakery checks](https://img.shields.io/badge/checks-FontBakery-245D99)](https://github.com/fonttools/fontbakery)
 [![HarfBuzz shaping](https://img.shields.io/badge/shaping-HarfBuzz-245D99)](https://github.com/harfbuzz/uharfbuzz)

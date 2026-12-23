@@ -26,7 +26,7 @@ Functions
 	machinistSubsetsLocale
 		Keep the mapped CJK repertoire and the substitutions of one locale's language.
 	machinistSubsetsSymbols
-		Retain the JuliaMono symbols that the western and CJK fonts do not map.
+		Retain the JuliaMono characters that the CJK font does not map.
 """
 from __future__ import annotations
 
@@ -44,8 +44,7 @@ from functools import partial
 from humpy_cytoolz import complement, compose, keyfilter, valfilter
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import settingsPackage
-from Integrated_Code_Fire.archivist import (
-	archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK)
+from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK
 from itertools import chain, compress, filterfalse, product as CartesianProduct, repeat, starmap
 from more_itertools import consume
 from operator import attrgetter, eq, itemgetter, methodcaller
@@ -68,6 +67,15 @@ if TYPE_CHECKING:
 def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesCJK: frozenset[int], subsetOptions: subset.Options, fontWestern: TTFont) -> None:
 	"""Retain the characters that the CJK font does not map, and fit them to the western font.
 
+	(AI generated docstring)
+
+	You can prepare JuliaMono for `machinistMergesSymbols`, which gives the western font priority. The
+	subset retains the characters that the western font also maps, because layout rules of JuliaMono
+	use them. The features in `settingsPackage.featureTagsAutomatic` are changed so that they do not
+	replace glyphs in text that has only characters of the western font. The features in
+	`settingsPackage.featureTagsJuliaMono` receive new tags, because the western font uses the former
+	tags for other features.
+
 	Parameters
 	----------
 	fontSymbols : TTFont
@@ -77,7 +85,7 @@ def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesCJK: frozenset[int], su
 	subsetOptions : subset.Options
 		FontTools options controlling retained glyphs, layout features, and tables.
 	fontWestern : TTFont
-		Western font supplying the em size and the vertical metrics.
+		Western font that has priority and supplies the em size and the vertical metrics.
 	"""
 	_yieldLookups(fontSymbols, archivistMakesUnicodes(fontWestern))
 	subsetter: subset.Subsetter = subset.Subsetter(subsetOptions)
@@ -320,10 +328,26 @@ def machinistMergesTTFFonts(*pathFilenamesFonts: Path) -> TTFont:
 		Merged font containing glyphs and layout data from the inputs. The caller sets release
 		metadata, saves the font, and closes the font. Input files are retained.
 
+	Scripts and Languages
+	---------------------
+	A shaper applies only the features of one script and language system to each run of text, and
+	`Merger` merges only the systems that each font defines. Before the merge, every input font
+	therefore receives each script and language system that any input font defines in the same layout
+	table. A new script copies the `DFLT` script of the font, and a new language system copies the
+	default language system of the script. As a result, the ligatures of a western font also form in
+	a run of CJK text. The changed fonts are saved as temporary copies, which are removed after the
+	merge.
+
+	Average Width
+	-------------
+	The merged font keeps `OS/2.xAvgCharWidth` of the first font. `Merger` would calculate the mean of
+	all glyphs, which is not the width of one cell.
+
 	Feature Records
 	---------------
 	`Merger` appends the feature records of each font, so `machinistSortsFeatureRecords` sorts them
-	by feature tag, as the OpenType specification recommends.
+	by feature tag, as the OpenType specification recommends. Each `GSUB` feature that has a name,
+	such as a stylistic set, keeps the name from the first input font that names the feature.
 
 	Hinting
 	-------

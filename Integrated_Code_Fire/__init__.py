@@ -12,7 +12,7 @@ Modules
 archivist
 	Select characters and manage locale names, weight names, filenames, and font metadata.
 chopShop
-	Prepare western fonts, compile and subset CJK fonts, and subset JuliaMono symbols.
+	Prepare western fonts, compile and subset CJK fonts, and subset JuliaMono.
 foundry
 	Compile Glyphs source and PostScript CID font source.
 go
