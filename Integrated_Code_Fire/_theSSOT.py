@@ -53,6 +53,7 @@ subsetOptionsHARDCODED: subset.Options = subset.Options(
 	, layout_features='*'
 	, name_IDs=''
 	, passthrough_tables=True
+	, retain_all_variation_sequences=True
 	, symbol_cmap=True
 )
 

@@ -37,9 +37,9 @@ from functools import partial
 from Integrated_Code_Fire import settingsPackage
 from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsUnicodes
 from Integrated_Code_Fire.logistics import valetGetsWesternFontPathFilename
-from itertools import compress, product as CartesianProduct, starmap
+from itertools import chain, compress, product as CartesianProduct, starmap
 from more_itertools import consume
-from operator import attrgetter, itemgetter, ne
+from operator import attrgetter, eq, itemgetter, ne
 from typing import TYPE_CHECKING
 import sys
 import uharfbuzz
@@ -150,7 +150,7 @@ def _shapeText(pathFilename: Path, text: str, script: str | None = None, languag
 	consume(starmap(partial(setattr, buffer), filter(itemgetter(1), [('script', script), ('language', language)])))
 	buffer.guess_segment_properties()
 	uharfbuzz.shape(font, buffer)
-	return list(zip(map(font.glyph_to_string, map(attrgetter('codepoint'), buffer.glyph_infos)), map(attrgetter('position'), buffer.glyph_positions), strict=True))
+	return list(zip(map(font.glyph_to_string, map(attrgetter('codepoint'), buffer.glyph_infos)), map(attrgetter('position'), buffer.glyph_positions or []), strict=True))
 
 def inspectorComparesShaping(pathFilename: Path, pathFilenameSource: Path, text: str, script: str | None = None, language: str | None = None) -> Status:
 	"""Compare the HarfBuzz shaping of text in a font and in its source font.
@@ -181,6 +181,25 @@ def inspectorComparesShaping(pathFilename: Path, pathFilenameSource: Path, text:
 		glyphsDiffering: list[tuple[tuple[str, tuple[int, int, int, int]], tuple[str, tuple[int, int, int, int]]]] = list(
 			compress(zip(glyphsShaped, glyphsSource, strict=False), map(ne, glyphsShaped, glyphsSource, strict=False)))
 		message: str = f"{pathFilename.name}: With `{script = }` and `{language = }`, I shaped {len(text)} characters into {len(glyphsShaped)} glyphs, but `{pathFilenameSource}` shapes them into {len(glyphsSource)} glyphs, and {len(glyphsDiffering)} paired glyphs differ, such as `{glyphsDiffering[0:3] = }` as (shaped, source) pairs of (glyph name, (x offset, y offset, x advance, y advance))."
+		sys.stdout.write(f"{message}\n")
+		return FAIL
+	return PASS
+
+def _getSequences(pathFilename: Path) -> list[str]:
+	with TTFont(pathFilename, lazy=True) as ttFont:
+		uvsDict: dict[int, list[tuple[int, str | None]]] = getattr(ttFont['cmap'].getcmap(0, 5), 'uvsDict', {})
+		return list(chain.from_iterable(starmap(_makeSequences, uvsDict.items())))
+
+def _makeSequences(selector: int, glyphNames: Iterable[tuple[int, str | None]]) -> Iterable[str]:
+	return map(''.join, CartesianProduct(map(chr, map(itemgetter(0), filter(itemgetter(1), glyphNames))), [chr(selector)]))
+
+def _gradeSequences(pathFilename: Path) -> Status:
+	sequences: list[str] = _getSequences(pathFilename)
+	glyphNames: list[str] = list(map(itemgetter(0), _shapeText(pathFilename, ''.join(sequences))))
+	glyphNamesDefault: list[str] = list(map(itemgetter(0), _shapeText(pathFilename, ''.join(map(itemgetter(0), sequences)))))
+	glyphNamesSame: list[str] = list(compress(glyphNames, map(eq, glyphNames, glyphNamesDefault, strict=False)))
+	if glyphNamesSame or not sequences or len(sequences) != len(glyphNames):
+		message: str = f"{pathFilename.name}: I found {len(sequences)} variation sequences that have their own glyphs. I shaped them into {len(glyphNames)} glyphs, and {len(glyphNamesSame)} of those are the default glyphs, such as `{glyphNamesSame[0:5] = }`. I expected at least 1 sequence and a different glyph for each."
 		sys.stdout.write(f"{message}\n")
 		return FAIL
 	return PASS
@@ -222,7 +241,10 @@ def inspectorGradesCJK(pathFilename: Path) -> Status:
 	status : Status
 		The most severe status of the advance width grid and the side bearings.
 	"""
-	return max(inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width), inspectorGradesSideBearings(pathFilename))
+	return max(inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
+		, inspectorGradesSideBearings(pathFilename)
+		, _gradeSequences(pathFilename)
+	)
 
 def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFilenameCJK: Path) -> Status:
 	"""Grade one merged font against its western and CJK sources.
@@ -277,6 +299,7 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 		, inspectorGradesSideBearings(pathFilename)
 		, inspectorComparesShaping(pathFilename, pathFilenameWestern, textFiraCodeLigatures + ''.join(map(chr, unicodesWestern)))
 		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(map(chr, unicodesCJK - unicodesWestern)))
+		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(_getSequences(pathFilenameCJK)))
 		, *starmap(partial(inspectorComparesShaping, pathFilename, pathFilenameWestern, textFiraCodeLigatures), CartesianProduct(scripts, languages))
 	)
 
