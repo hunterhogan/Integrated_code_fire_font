@@ -17,13 +17,13 @@ dependencies = [
   "fontmake[autohint]>=3.11.1",
   "fonttools>=4.69.0",
   "glyphslib>=6.15.0",
+  "humpyToolz>=0.2.0",
   "hunterMakesPy>=0.10.2",
   "more-itertools>=11.1.0",
   "tqdm>=4.67.3",
   "ttfautohint-py>=0.6.0",
   "types-tqdm>=4.67.0.20250809",
   "uharfbuzz>=0.57.0",
-  "z0z-tools>=4.1.2",
 ]
 
 [project.urls]

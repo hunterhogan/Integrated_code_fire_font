@@ -41,7 +41,7 @@ from fontTools.ttLib import scaleUpem, TTFont
 from fontTools.ttLib.reorderGlyphs import reorderGlyphs
 from fontTools.ttLib.tables import otTables
 from functools import partial
-from humpy_cytoolz import complement, compose, keyfilter, valfilter
+from humpyToolz import complement, compose, filterKey, filterValue
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import settingsPackage
 from Integrated_Code_Fire.archivist import archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK
@@ -121,7 +121,7 @@ def _yieldLookup(glyphNames: frozenset[str], lookup: Any) -> None:
 
 def _yieldSubTable(glyphNames: frozenset[str], subTable: Any) -> list[BaseTable]:
 	if hasattr(subTable, 'mapping'):
-		subTable.mapping = keyfilter(complement(glyphNames.__contains__), subTable.mapping)
+		subTable.mapping = filterKey(complement(glyphNames.__contains__), subTable.mapping)
 	elif hasattr(subTable, 'ligatures'):
 		subTable.ligatures = dict(starmap(partial(_yieldLigatures, glyphNames), subTable.ligatures.items()))
 	elif hasattr(subTable, 'ChainSubRuleSet'):
@@ -441,12 +441,12 @@ def _makeLookupGlyphNames(fontWestern: TTFont, fontSymbols: TTFont) -> dict[str,
 	cmapWestern: dict[int, str] = raiseIfNone(fontWestern.getBestCmap())
 	unicodes: frozenset[int] = frozenset(cmap).intersection(cmapWestern).difference(settingsPackage.cmapUpdates)
 	marksUnpositioned: frozenset[str] = _getGlyphNamesMark(fontWestern) - _getGlyphNamesPositioned(fontWestern)
-	return valfilter(complement(marksUnpositioned.__contains__)
+	return filterValue(complement(marksUnpositioned.__contains__)
 		, dict(zip(map(cmap.__getitem__, unicodes), map(cmapWestern.__getitem__, unicodes), strict=True)))
 
 def _getGlyphNamesMark(ttFont: TTFont) -> frozenset[str]:
 	glyphClassMark: int = 3
-	return frozenset(valfilter(partial(eq, glyphClassMark), ttFont['GDEF'].table.GlyphClassDef.classDefs))
+	return frozenset(filterValue(partial(eq, glyphClassMark), ttFont['GDEF'].table.GlyphClassDef.classDefs))
 
 def _getGlyphNamesPositioned(ttFont: TTFont) -> frozenset[str]:
 	lookupTypeMarkBase: int = 4

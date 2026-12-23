@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from fontTools.ttLib import newTable, TTFont
 from fontTools.unicodedata import Blocks
-from humpy_cytoolz import complement, compose, keyfilter
+from humpyToolz import complement, compose, filterKey
 from hunterMakesPy.semiotics import ansiColor, ansiColorReset
 from Integrated_Code_Fire import LocaleIn, settingsPackage, WeightIn
 from itertools import chain, starmap
@@ -415,4 +415,4 @@ def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicode
 		, settingsPackage.unicodesExclude
 		, settingsPackage.unicodesJuliaMono
 		, chain.from_iterable(starmap(archivistMakesRangeBlocks, settingsPackage.blocksExclude))))
-	return frozenset(chain.from_iterable(keyfilter(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude
+	return frozenset(chain.from_iterable(filterKey(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude

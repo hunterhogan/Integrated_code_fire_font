@@ -29,7 +29,7 @@ from __future__ import annotations
 from concurrent.futures import as_completed, Future, ProcessPoolExecutor
 from contextlib import closing
 from dulwich.client import get_transport_and_path
-from humpy_cytoolz import compose_left
+from humpyToolz import compose_left
 from Integrated_Code_Fire import LocaleIn, lookupURLRepository, settingsPackage, WeightIn
 from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsWeights
 from pathlib import Path
