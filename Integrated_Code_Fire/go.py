@@ -24,7 +24,7 @@ from Integrated_Code_Fire import LocaleIn, settingsPackage, WeightIn
 from Integrated_Code_Fire.archivist import (
 	archivistGetsLocales, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesNameIDMetadata, archivistUpdatesMetadata)
 from Integrated_Code_Fire.logistics import packerMakesAssets, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench
-from Integrated_Code_Fire.machineShop import machinistMergesTTFFonts, machinistSubsetsLocale
+from Integrated_Code_Fire.machineShop import machinistMergesSymbols, machinistMergesTTFFonts, machinistSubsetsLocale
 from Integrated_Code_Fire.qualityControl import inspectorGradesMerged
 from itertools import product as CartesianProduct
 from pathlib import Path
@@ -158,13 +158,15 @@ def _mergeFont(
 	"""
 	with TemporaryDirectory() as directory:
 		pathFilenameCJKMerge: Path = pathFilenameCJK
-		with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameCJK) as fontCJK, TTFont(pathFilenameSymbols, lazy=True) as fontSymbols:
-			if 0xFFFF < fontWestern['maxp'].numGlyphs + fontCJK['maxp'].numGlyphs + fontSymbols['maxp'].numGlyphs:
+		pathFilenameWesternMerge: Path = Path(directory) / 'western.ttf'
+		with machinistMergesSymbols(pathFilenameWestern, pathFilenameSymbols) as fontWestern, TTFont(pathFilenameCJK) as fontCJK:
+			fontWestern.save(pathFilenameWesternMerge)
+			if 0xFFFF < len(fontWestern.getGlyphOrder()) + fontCJK['maxp'].numGlyphs:
 				machinistSubsetsLocale(fontCJK, BCP47)
 				pathFilenameCJKMerge = Path(directory) / pathFilenameCJK.name
 				fontCJK.save(pathFilenameCJKMerge)
 
-		ttFont: TTFont = machinistMergesTTFFonts(pathFilenameWestern, pathFilenameCJKMerge, pathFilenameSymbols)
+		ttFont: TTFont = machinistMergesTTFFonts(pathFilenameWesternMerge, pathFilenameCJKMerge)
 
 	archivistUpdatesMetadata(ttFont, nameIDmetadata)
 
@@ -172,7 +174,7 @@ def _mergeFont(
 	ttFont.save(pathFilenameWrite)
 	ttFont.close()
 
-	inspectorGradesMerged(pathFilenameWrite, pathFilenameWestern, pathFilenameCJK)
+	inspectorGradesMerged(pathFilenameWrite, pathFilenameWestern, pathFilenameCJK, pathFilenameSymbols)
 
 	return pathFilenameWrite
 
