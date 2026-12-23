@@ -17,7 +17,7 @@ Functions
 	inspectorGradesCJK
 		Grade one prepared CJK font with TrueType outlines.
 	inspectorGradesMerged
-		Grade one merged font against its western and CJK sources.
+		Grade one merged font against its western, CJK, and JuliaMono sources.
 	inspectorGradesSideBearings
 		Find TrueType glyphs whose left side bearing differs from the outline.
 	inspectorGradesWestern
@@ -41,6 +41,7 @@ from itertools import chain, compress, product as CartesianProduct, starmap
 from more_itertools import consume
 from operator import attrgetter, eq, itemgetter, ne
 from typing import TYPE_CHECKING
+from unicodedata import is_normalized
 import sys
 import uharfbuzz
 
@@ -246,8 +247,8 @@ def inspectorGradesCJK(pathFilename: Path) -> Status:
 		, _gradeSequences(pathFilename)
 	)
 
-def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFilenameCJK: Path) -> Status:
-	"""Grade one merged font against its western and CJK sources.
+def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFilenameCJK: Path, pathFilenameSymbols: Path) -> Status:
+	"""Grade one merged font against its western, CJK, and JuliaMono sources.
 
 	(AI generated docstring)
 
@@ -259,14 +260,18 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 		Prepared western font, the first font of the merge.
 	pathFilenameCJK : Path
 		Prepared CJK subset, the second font of the merge.
+	pathFilenameSymbols : Path
+		Prepared JuliaMono subset, which supplies the characters that the other fonts do not map.
 
 	Returns
 	-------
 	status : Status
 		The most severe status of the FontBakery checks, the advance width grid, the side bearings,
-		and two shaping comparisons. The western comparison shapes `textFiraCodeLigatures` and every
+		and the shaping comparisons. The western comparison shapes `textFiraCodeLigatures` and every
 		character of the western font. The CJK comparison shapes every character that only the CJK
-		font contributes.
+		font contributes. The JuliaMono comparison shapes every character that only JuliaMono
+		contributes and that has no Unicode decomposition. `separator` precedes each western and
+		JuliaMono character, because it has positions for the western marks and composes with none.
 	"""
 	boxOfCheckIDs: tuple[str, ...] = (
 		'integer_ppem_if_hinted'
@@ -292,14 +297,17 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 	)
 	scripts: tuple[str, ...] = ('Latn', 'Hani', 'Hira', 'Kana', 'Hang', 'Bopo')
 	languages: tuple[str, ...] = tuple(map(attrgetter('BCP47'), archivistGetsLocales().values()))
+	separator: str = 'q'
 	unicodesWestern: frozenset[int] = archivistGetsUnicodes(pathFilenameWestern)
 	unicodesCJK: frozenset[int] = archivistGetsUnicodes(pathFilenameCJK)
+	unicodesSymbols: frozenset[int] = archivistGetsUnicodes(pathFilenameSymbols) - unicodesWestern
 	return max(inspectorRunsFontBakery([pathFilename], boxOfCheckIDs)
 		, inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
 		, inspectorGradesSideBearings(pathFilename)
-		, inspectorComparesShaping(pathFilename, pathFilenameWestern, textFiraCodeLigatures + ''.join(map(chr, unicodesWestern)))
+		, inspectorComparesShaping(pathFilename, pathFilenameWestern, textFiraCodeLigatures + separator.join(map(chr, unicodesWestern)))
 		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(map(chr, unicodesCJK - unicodesWestern)))
 		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(_getSequences(pathFilenameCJK)))
+		, inspectorComparesShaping(pathFilename, pathFilenameSymbols, separator.join(filter(partial(is_normalized, 'NFKD'), map(chr, unicodesSymbols))))
 		, *starmap(partial(inspectorComparesShaping, pathFilename, pathFilenameWestern, textFiraCodeLigatures), CartesianProduct(scripts, languages))
 	)
 
