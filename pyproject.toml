@@ -33,16 +33,6 @@ Homepage = "https://github.com/hunterhogan/Integrated_code_fire_font"
 Issues = "https://github.com/hunterhogan/Integrated_code_fire_font/issues"
 Repository = "https://github.com/hunterhogan/Integrated_code_fire_font.git"
 
-[dependency-groups]
-cloud = [
-  "isort>=6.1.0 ; sys_platform != 'win32'",
-  "pyrefly>=0.36.0 ; sys_platform != 'win32'",
-  "ruff>=0.13.3 ; sys_platform != 'win32'",
-  "tombi>=0.8.0 ; sys_platform != 'win32'",
-  "ty>=0.0.2 ; sys_platform != 'win32'",
-  "uv>=0.8.23 ; sys_platform != 'win32'",
-]
-
 [build-system]
 requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
