@@ -17,7 +17,7 @@ Functions
 	inspectorGradesCJK
 		Grade one prepared CJK font with TrueType outlines.
 	inspectorGradesMerged
-		Grade one merged font against its western and CJK sources.
+		Grade one merged font against its western, CJK, and JuliaMono sources.
 	inspectorGradesSideBearings
 		Find TrueType glyphs whose left side bearing differs from the outline.
 	inspectorGradesWestern
@@ -33,12 +33,15 @@ from fontbakery.fonts_profile import get_module, profile_factory, setup_context
 from fontbakery.reporters.terminal import TerminalReporter
 from fontbakery.status import ERROR, FAIL, FATAL, INFO, PASS, WARN
 from fontTools.ttLib import TTFont
+from functools import partial
 from Integrated_Code_Fire import settingsPackage
-from Integrated_Code_Fire.archivist import archivistGetsUnicodes
+from Integrated_Code_Fire.archivist import archivistGetsLocales, archivistGetsUnicodes
 from Integrated_Code_Fire.logistics import valetGetsWesternFontPathFilename
-from itertools import compress
-from operator import attrgetter, itemgetter, ne
+from itertools import chain, compress, product as CartesianProduct, starmap
+from more_itertools import consume
+from operator import attrgetter, eq, itemgetter, ne
 from typing import TYPE_CHECKING
+from unicodedata import is_normalized
 import sys
 import uharfbuzz
 
@@ -131,7 +134,7 @@ def inspectorGradesSideBearings(pathFilename: Path) -> Status:
 		return FAIL
 	return PASS
 
-def _shapeText(pathFilename: Path, text: str) -> list[tuple[str, tuple[int, int, int, int]]]:
+def _shapeText(pathFilename: Path, text: str, script: str | None = None, language: str | None = None) -> list[tuple[str, tuple[int, int, int, int]]]:
 	"""I use this helper to shape `text` as one run with HarfBuzz default features.
 
 	(AI generated docstring)
@@ -145,11 +148,12 @@ def _shapeText(pathFilename: Path, text: str) -> list[tuple[str, tuple[int, int,
 	font: uharfbuzz.Font = uharfbuzz.Font(uharfbuzz.Face(uharfbuzz.Blob.from_file_path(str(pathFilename))))
 	buffer: uharfbuzz.Buffer = uharfbuzz.Buffer()
 	buffer.add_str(text)
+	consume(starmap(partial(setattr, buffer), filter(itemgetter(1), [('script', script), ('language', language)])))
 	buffer.guess_segment_properties()
 	uharfbuzz.shape(font, buffer)
-	return list(zip(map(font.glyph_to_string, map(attrgetter('codepoint'), buffer.glyph_infos)), map(attrgetter('position'), buffer.glyph_positions), strict=True))
+	return list(zip(map(font.glyph_to_string, map(attrgetter('codepoint'), buffer.glyph_infos)), map(attrgetter('position'), buffer.glyph_positions or []), strict=True))
 
-def inspectorComparesShaping(pathFilename: Path, pathFilenameSource: Path, text: str) -> Status:
+def inspectorComparesShaping(pathFilename: Path, pathFilenameSource: Path, text: str, script: str | None = None, language: str | None = None) -> Status:
 	"""Compare the HarfBuzz shaping of text in a font and in its source font.
 
 	(AI generated docstring)
@@ -162,18 +166,41 @@ def inspectorComparesShaping(pathFilename: Path, pathFilenameSource: Path, text:
 		Font that contributed the glyphs and layout for `text`.
 	text : str
 		Text to shape as one run.
+	script : str | None = None
+		ISO 15924 script code of the run, such as `"Hani"`. `None` lets HarfBuzz guess from `text`.
+	language : str | None = None
+		BCP 47 language tag of the run, such as `"ja"`. `None` uses the HarfBuzz default language.
 
 	Returns
 	-------
 	status : Status
 		`FAIL` if any glyph name, advance, or offset differs; otherwise `PASS`.
 	"""
-	glyphsShaped: list[tuple[str, tuple[int, int, int, int]]] = _shapeText(pathFilename, text)
-	glyphsSource: list[tuple[str, tuple[int, int, int, int]]] = _shapeText(pathFilenameSource, text)
+	glyphsShaped: list[tuple[str, tuple[int, int, int, int]]] = _shapeText(pathFilename, text, script, language)
+	glyphsSource: list[tuple[str, tuple[int, int, int, int]]] = _shapeText(pathFilenameSource, text, script, language)
 	if glyphsShaped != glyphsSource:
 		glyphsDiffering: list[tuple[tuple[str, tuple[int, int, int, int]], tuple[str, tuple[int, int, int, int]]]] = list(
 			compress(zip(glyphsShaped, glyphsSource, strict=False), map(ne, glyphsShaped, glyphsSource, strict=False)))
-		message: str = f"{pathFilename.name}: I shaped {len(text)} characters into {len(glyphsShaped)} glyphs, but `{pathFilenameSource}` shapes them into {len(glyphsSource)} glyphs, and {len(glyphsDiffering)} paired glyphs differ, such as `{glyphsDiffering[0:3] = }` as (shaped, source) pairs of (glyph name, (x offset, y offset, x advance, y advance))."
+		message: str = f"{pathFilename.name}: With `{script = }` and `{language = }`, I shaped {len(text)} characters into {len(glyphsShaped)} glyphs, but `{pathFilenameSource}` shapes them into {len(glyphsSource)} glyphs, and {len(glyphsDiffering)} paired glyphs differ, such as `{glyphsDiffering[0:3] = }` as (shaped, source) pairs of (glyph name, (x offset, y offset, x advance, y advance))."
+		sys.stdout.write(f"{message}\n")
+		return FAIL
+	return PASS
+
+def _getSequences(pathFilename: Path) -> list[str]:
+	with TTFont(pathFilename, lazy=True) as ttFont:
+		uvsDict: dict[int, list[tuple[int, str | None]]] = getattr(ttFont['cmap'].getcmap(0, 5), 'uvsDict', {})
+		return list(chain.from_iterable(starmap(_makeSequences, uvsDict.items())))
+
+def _makeSequences(selector: int, glyphNames: Iterable[tuple[int, str | None]]) -> Iterable[str]:
+	return map(''.join, CartesianProduct(map(chr, map(itemgetter(0), filter(itemgetter(1), glyphNames))), [chr(selector)]))
+
+def _gradeSequences(pathFilename: Path) -> Status:
+	sequences: list[str] = _getSequences(pathFilename)
+	glyphNames: list[str] = list(map(itemgetter(0), _shapeText(pathFilename, ''.join(sequences))))
+	glyphNamesDefault: list[str] = list(map(itemgetter(0), _shapeText(pathFilename, ''.join(map(itemgetter(0), sequences)))))
+	glyphNamesSame: list[str] = list(compress(glyphNames, map(eq, glyphNames, glyphNamesDefault, strict=False)))
+	if glyphNamesSame or not sequences or len(sequences) != len(glyphNames):
+		message: str = f"{pathFilename.name}: I found {len(sequences)} variation sequences that have their own glyphs. I shaped them into {len(glyphNames)} glyphs, and {len(glyphNamesSame)} of those are the default glyphs, such as `{glyphNamesSame[0:5] = }`. I expected at least 1 sequence and a different glyph for each."
 		sys.stdout.write(f"{message}\n")
 		return FAIL
 	return PASS
@@ -215,10 +242,13 @@ def inspectorGradesCJK(pathFilename: Path) -> Status:
 	status : Status
 		The most severe status of the advance width grid and the side bearings.
 	"""
-	return max(inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width), inspectorGradesSideBearings(pathFilename))
+	return max(inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
+		, inspectorGradesSideBearings(pathFilename)
+		, _gradeSequences(pathFilename)
+	)
 
-def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFilenameCJK: Path) -> Status:
-	"""Grade one merged font against its western and CJK sources.
+def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFilenameCJK: Path, pathFilenameSymbols: Path) -> Status:
+	"""Grade one merged font against its western, CJK, and JuliaMono sources.
 
 	(AI generated docstring)
 
@@ -230,14 +260,18 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 		Prepared western font, the first font of the merge.
 	pathFilenameCJK : Path
 		Prepared CJK subset, the second font of the merge.
+	pathFilenameSymbols : Path
+		Prepared JuliaMono subset, which supplies the characters that the other fonts do not map.
 
 	Returns
 	-------
 	status : Status
 		The most severe status of the FontBakery checks, the advance width grid, the side bearings,
-		and two shaping comparisons. The western comparison shapes `textFiraCodeLigatures` and every
+		and the shaping comparisons. The western comparison shapes `textFiraCodeLigatures` and every
 		character of the western font. The CJK comparison shapes every character that only the CJK
-		font contributes.
+		font contributes. The JuliaMono comparison shapes every character that only JuliaMono
+		contributes and that has no Unicode decomposition. `separator` precedes each western and
+		JuliaMono character, because it has positions for the western marks and composes with none.
 	"""
 	boxOfCheckIDs: tuple[str, ...] = (
 		'integer_ppem_if_hinted'
@@ -261,13 +295,20 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 		'0xFF 1:2 a*b #{ #[ #( #? #_ ]# {| |} [| |] </ /> </> <> ~~> ~> ~- -~ ~@ <~> <~~ <<- <<= >>= >>- ++ +++ '
 		'|||> <||| ||= |= ^= $> <$> <*> <+> <|> && ||'
 	)
+	scripts: tuple[str, ...] = ('Latn', 'Hani', 'Hira', 'Kana', 'Hang', 'Bopo')
+	languages: tuple[str, ...] = tuple(map(attrgetter('BCP47'), archivistGetsLocales().values()))
+	separator: str = 'q'
 	unicodesWestern: frozenset[int] = archivistGetsUnicodes(pathFilenameWestern)
 	unicodesCJK: frozenset[int] = archivistGetsUnicodes(pathFilenameCJK)
+	unicodesSymbols: frozenset[int] = archivistGetsUnicodes(pathFilenameSymbols) - unicodesWestern
 	return max(inspectorRunsFontBakery([pathFilename], boxOfCheckIDs)
 		, inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
 		, inspectorGradesSideBearings(pathFilename)
-		, inspectorComparesShaping(pathFilename, pathFilenameWestern, textFiraCodeLigatures + ''.join(map(chr, unicodesWestern)))
+		, inspectorComparesShaping(pathFilename, pathFilenameWestern, textFiraCodeLigatures + separator.join(map(chr, unicodesWestern)))
 		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(map(chr, unicodesCJK - unicodesWestern)))
+		, inspectorComparesShaping(pathFilename, pathFilenameCJK, ''.join(_getSequences(pathFilenameCJK)))
+		, inspectorComparesShaping(pathFilename, pathFilenameSymbols, separator.join(filter(partial(is_normalized, 'NFKD'), map(chr, unicodesSymbols))))
+		, *starmap(partial(inspectorComparesShaping, pathFilename, pathFilenameWestern, textFiraCodeLigatures), CartesianProduct(scripts, languages))
 	)
 
 if __name__ == '__main__':

@@ -7,7 +7,6 @@ from itertools import chain
 from pathlib import Path
 from typing import Final
 import dataclasses
-import regex
 import socket
 
 #======== Eliminate hardcoding, typically with a dynamic process or adding the value to `settingsPackage`. ========
@@ -21,8 +20,16 @@ blocksExcludeHARDCODED: tuple[tuple[str, str], ...] = (
 	, ('Alphabetic Presentation Forms', 'Alphabetic Presentation Forms')
 )
 
+# NOTE HarfBuzz applies these features of JuliaMono by default.
+featureTagsAutomaticHARDCODED: frozenset[str] = frozenset(['calt', 'ccmp', 'fina', 'init', 'locl', 'medi', 'rlig', 'rtlm'])
+# NOTE Fira Code defines these tags with other meanings, so the features of JuliaMono need free tags.
+featureTagsJuliaMonoHARDCODED: dict[str, str] = {
+	'ss01': 'cv41', 'ss02': 'cv42', 'ss03': 'cv43', 'ss04': 'cv44', 'ss05': 'cv45',
+	'ss06': 'cv46', 'ss07': 'cv47', 'ss08': 'cv48', 'ss09': 'cv49', 'ss10': 'cv50',
+	'cv01': 'cv51', 'cv02': 'cv52', 'cv03': 'cv53', 'cv04': 'cv54',
+	'cv05': 'cv55', 'cv06': 'cv56', 'cv07': 'cv57', 'cv08': 'cv58',
+}
 featureTagsVerticalHARDCODED: frozenset[str] = frozenset(['vert', 'vrt2'])
-patternJuliaMonoHARDCODED: regex.Pattern[str] = regex.compile(r'(?V1)[\p{Math}--[\p{M}\p{Cf}]]')
 unicodesExcludeHARDCODED: frozenset[int] = frozenset(range(ord('\N{FULLWIDTH EXCLAMATION MARK}'), ord('\N{FULLWIDTH TILDE}') + inclusive))
 unicodesJuliaMonoHARDCODED: frozenset[int] = frozenset(chain(
 	range(ord('\N{CIRCLED NUMBER TEN ON BLACK SQUARE}'), ord('\N{CIRCLED NUMBER EIGHTY ON BLACK SQUARE}') + inclusive)
@@ -53,6 +60,7 @@ subsetOptionsHARDCODED: subset.Options = subset.Options(
 	, layout_features='*'
 	, name_IDs=''
 	, passthrough_tables=True
+	, retain_all_variation_sequences=True
 	, symbol_cmap=True
 )
 
@@ -60,7 +68,8 @@ subsetOptionsSymbolsHARDCODED: subset.Options = subset.Options(
 	bidi_closure=False
 	, glyph_names=True
 	, hinting=False
-	, layout_features=[]
+	, layout_features='*'
+	, retain_all_variation_sequences=True
 )
 
 #======== Subclass `hunterMakesPy.PackageSettings` to add package-specific settings. ========
@@ -71,11 +80,12 @@ class PackageSettings(humpy_PackageSettings):
 	achVendID: Final[str] = '1INT'
 	blocksExclude: tuple[tuple[str, str], ...] = blocksExcludeHARDCODED
 	cmapUpdates: dict[int, str] = dataclasses.field(default_factory=dict[int, str])
+	featureTagsAutomatic: frozenset[str] = featureTagsAutomaticHARDCODED
+	featureTagsJuliaMono: dict[str, str] = dataclasses.field(default_factory=featureTagsJuliaMonoHARDCODED.copy)
 	featureTagsVertical: frozenset[str] = featureTagsVerticalHARDCODED
 	fontFamily: Final[str] = 'Integrated Code 火'
 	fontVersion: float = errorL33T
 	languages: dict[str, str] = dataclasses.field(default_factory=languagesHARDCODED.copy)
-	patternJuliaMono: regex.Pattern[str] = patternJuliaMonoHARDCODED
 	theLocales: frozenset[str] = frozenset(['Hong_Kong', 'Japan', 'Korea', 'Simplified_Chinese', 'Taiwan'])
 	theStyles: frozenset[str | None] = frozenset(['Italic', None])
 	theWeights: frozenset[str] = frozenset(['Bold', 'ExtraLight', 'SemiBold', 'Light', 'Medium', 'Retina', 'Regular'])

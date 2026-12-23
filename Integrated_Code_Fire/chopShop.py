@@ -32,7 +32,7 @@ from Integrated_Code_Fire import (
 	LocaleIn, PackageSettings, pathFilenameFiraCode_build_ttfDEFAULT, pathFilenameFiraCodeGlyphsDEFAULT, pathRootAdobeHanDEFAULT,
 	pathRootJuliaMonoDEFAULT, settingsPackage, subsetOptionsDEFAULT, subsetOptionsSymbolsDEFAULT, WeightIn)
 from Integrated_Code_Fire.archivist import (
-	archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem, archivistMakesUnicodes)
+	archivistGetsLocales, archivistGetsUnicodes, archivistGetsWeights, archivistMakesFilenameStem)
 from Integrated_Code_Fire.foundry import smithyCasts_afdko, smithyCastsFromGlyphs
 from Integrated_Code_Fire.logistics import (
 	valetClonesRepository, valetCopiesToWorkbench, valetGetsWesternFontPathFilename, valetRemovesFiles, valetRemovesWorkbench)
@@ -472,8 +472,8 @@ def _symbols(pathFilenameJuliaMono: Path, pathFilenameWestern: Path, pathFilenam
 	----------------
 	The output file is replaced with the subset. The input files are retained.
 	"""
-	with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameJuliaMono) as fontSymbols:
-		machinistSubsetsSymbols(fontSymbols, archivistMakesUnicodes(fontWestern) | archivistGetsUnicodes(pathFilenameCJK), subsetOptions, fontWestern)
+	with TTFont(pathFilenameWestern, lazy=True) as fontWestern, TTFont(pathFilenameJuliaMono, recalcTimestamp=False) as fontSymbols:
+		machinistSubsetsSymbols(fontSymbols, archivistGetsUnicodes(pathFilenameCJK), subsetOptions, fontWestern)
 		fontSymbols.save(pathFilenameWrite)
 	return pathFilenameWrite
 

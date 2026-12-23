@@ -32,8 +32,6 @@ Character selection functions
 		Obtain the code points of a span of consecutive Unicode blocks.
 	archivistMakesUnicodesCJK
 		Select the code points that a CJK font contributes to a merged font.
-	archivistMakesUnicodesSymbols
-		Select the code points that a JuliaMono font contributes to a merged font.
 """
 from __future__ import annotations
 
@@ -418,22 +416,3 @@ def archivistMakesUnicodesCJK(cmapReversed: Mapping[str, Iterable[int]], unicode
 		, settingsPackage.unicodesJuliaMono
 		, chain.from_iterable(starmap(archivistMakesRangeBlocks, settingsPackage.blocksExclude))))
 	return frozenset(chain.from_iterable(keyfilter(complement(glyphNamesVerticalOnly.__contains__), cmapReversed).values())) - unicodesExclude
-
-def archivistMakesUnicodesSymbols(unicodes: frozenset[int], unicodesExisting: Iterable[int]) -> frozenset[int]:
-	"""Select the code points that a JuliaMono font contributes to a merged font.
-
-	Parameters
-	----------
-	unicodes : frozenset[int]
-		Code points of the JuliaMono font.
-	unicodesExisting : Iterable[int]
-		Code points of the western and CJK fonts. Those fonts supply these characters.
-
-	Returns
-	-------
-	unicodesSymbols : frozenset[int]
-		Code points in `unicodes` that match `settingsPackage.patternJuliaMono` or that are in
-		`settingsPackage.unicodesJuliaMono`, except code points in `unicodesExisting`.
-	"""
-	return frozenset(chain(filter(compose(settingsPackage.patternJuliaMono.fullmatch, chr), unicodes)
-		, unicodes & settingsPackage.unicodesJuliaMono)).difference(unicodesExisting)

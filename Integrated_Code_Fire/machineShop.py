@@ -9,6 +9,8 @@ character selection, mapping changes, and metadata updates belong to other opera
 Contents
 --------
 Functions
+	machinistMergesSymbols
+		Add the characters and features of a prepared JuliaMono font to a prepared western font.
 	machinistMergesTTFFonts
 		Combine prepared TrueType fonts into one open font.
 	machinistModifiesSideBearings
@@ -28,6 +30,7 @@ Functions
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from fontTools import subset
 from fontTools.merge import Merger
 from fontTools.pens.boundsPen import BoundsPen
@@ -35,60 +38,114 @@ from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import scaleUpem, TTFont
+from fontTools.ttLib.reorderGlyphs import reorderGlyphs
+from fontTools.ttLib.tables import otTables
 from functools import partial
-from humpy_cytoolz import compose
+from humpy_cytoolz import complement, compose, keyfilter, valfilter
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import settingsPackage
 from Integrated_Code_Fire.archivist import (
-	archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK, archivistMakesUnicodesSymbols)
-from itertools import chain, product as CartesianProduct
+	archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK)
+from itertools import chain, compress, filterfalse, product as CartesianProduct, repeat, starmap
 from more_itertools import consume
-from operator import attrgetter, eq, methodcaller
+from operator import attrgetter, eq, itemgetter, methodcaller
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 import uharfbuzz
 
 if TYPE_CHECKING:
-	from collections.abc import Iterable
+	from collections.abc import Iterable, Mapping, Sequence
 	from fontTools.cffLib import CharStrings, PrivateDict
 	from fontTools.misc.psCharStrings import T2CharString
-	from fontTools.ttLib.tables import otTables
 	from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 	from fontTools.ttLib.tables._g_l_y_f import Glyph
 	from fontTools.ttLib.tables.DefaultTable import DefaultTable
+	from fontTools.ttLib.tables.otBase import BaseTable
 	from fontTools.ttLib.ttGlyphSet import _TTGlyphSet
-	from pathlib import Path
-	from typing import Literal
+	from typing import Any, Literal
 
-def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesExisting: frozenset[int], subsetOptions: subset.Options, fontWestern: TTFont) -> None:
-	"""Retain the symbols that an open JuliaMono font contributes, and fit them to the western font.
+def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesCJK: frozenset[int], subsetOptions: subset.Options, fontWestern: TTFont) -> None:
+	"""Retain the characters that the CJK font does not map, and fit them to the western font.
 
 	Parameters
 	----------
 	fontSymbols : TTFont
 		Open JuliaMono font to subset in place.
-	unicodesExisting : frozenset[int]
-		Code points of the western and CJK fonts.
+	unicodesCJK : frozenset[int]
+		Code points of the CJK font, which the subset must not map.
 	subsetOptions : subset.Options
 		FontTools options controlling retained glyphs, layout features, and tables.
 	fontWestern : TTFont
-		Western font supplying the em size and text metrics.
-
-	See Also
-	--------
-	`Integrated_Code_Fire.archivist.archivistMakesUnicodesSymbols`
-		Select the retained code points.
+		Western font supplying the em size and the vertical metrics.
 	"""
+	_yieldLookups(fontSymbols, archivistMakesUnicodes(fontWestern))
 	subsetter: subset.Subsetter = subset.Subsetter(subsetOptions)
-	subsetter.populate(unicodes=archivistMakesUnicodesSymbols(archivistMakesUnicodes(fontSymbols), unicodesExisting))
+	subsetter.populate(unicodes=archivistMakesUnicodes(fontSymbols) - unicodesCJK)
 	subsetter.subset(fontSymbols)
+	consume(map(_renameFeature, _getFeatureRecords(fontSymbols, 'GSUB', 'GPOS')))
+	machinistSortsFeatureRecords(fontSymbols)
 	unitsPerEm: int = fontWestern['head'].unitsPerEm
 	if fontSymbols['head'].unitsPerEm != unitsPerEm:
 		scaleUpem.scale_upem(fontSymbols, unitsPerEm)
 	fontSymbols['maxp'].recalc(fontSymbols)
-	boxOfMetricsText: tuple[str, ...] = ('sTypoAscender', 'sTypoDescender', 'sTypoLineGap', 'sxHeight', 'sCapHeight')
-	metricsText: dict[str, int] = dict(zip(boxOfMetricsText, attrgetter(*boxOfMetricsText)(fontWestern['OS/2']), strict=True))
-	yMin, yMax = attrgetter('yMin', 'yMax')(fontSymbols['head'])
-	vars(fontSymbols['OS/2']).update(metricsText, usWinAscent=max(0, yMax), usWinDescent=max(0, -yMin))
+	consume(starmap(partial(_copyMetrics, fontWestern, fontSymbols), [
+		('OS/2', ('sTypoAscender', 'sTypoDescender', 'sTypoLineGap', 'sxHeight', 'sCapHeight', 'usWinAscent', 'usWinDescent'))
+		, ('hhea', ('ascent', 'descent', 'lineGap'))
+	]))
+
+def _copyMetrics(fontWestern: TTFont, fontSymbols: TTFont, tableTag: str, boxOfMetrics: tuple[str, ...]) -> None:
+	vars(fontSymbols[tableTag]).update(zip(boxOfMetrics, attrgetter(*boxOfMetrics)(fontWestern[tableTag]), strict=True))
+
+def _getFeatureRecords(ttFont: TTFont, *tableTags: str) -> list[otTables.FeatureRecord]:
+	return list(chain.from_iterable(map(attrgetter('table.FeatureList.FeatureRecord'), map(ttFont.__getitem__, tableTags))))
+
+def _yieldLookups(fontSymbols: TTFont, unicodesWestern: frozenset[int]) -> None:
+	cmap: dict[int, str] = raiseIfNone(fontSymbols.getBestCmap())
+	glyphNames: frozenset[str] = frozenset(map(cmap.__getitem__, unicodesWestern.intersection(cmap)))
+	boxOf次Lookup: frozenset[int] = frozenset(chain.from_iterable(map(attrgetter('Feature.LookupListIndex')
+		, filter(compose(settingsPackage.featureTagsAutomatic.__contains__, attrgetter('FeatureTag')), _getFeatureRecords(fontSymbols, 'GSUB')))))
+	consume(map(partial(_yieldLookup, glyphNames), map(fontSymbols['GSUB'].table.LookupList.Lookup.__getitem__, boxOf次Lookup)))
+
+def _yieldLookup(glyphNames: frozenset[str], lookup: Any) -> None:
+	lookup.SubTable = list(chain.from_iterable(map(partial(_yieldSubTable, glyphNames), lookup.SubTable)))
+	lookup.SubTableCount = len(lookup.SubTable)
+
+def _yieldSubTable(glyphNames: frozenset[str], subTable: Any) -> list[BaseTable]:
+	if hasattr(subTable, 'mapping'):
+		subTable.mapping = keyfilter(complement(glyphNames.__contains__), subTable.mapping)
+	elif hasattr(subTable, 'ligatures'):
+		subTable.ligatures = dict(starmap(partial(_yieldLigatures, glyphNames), subTable.ligatures.items()))
+	elif hasattr(subTable, 'ChainSubRuleSet'):
+		consume(map(partial(_yieldRules, glyphNames), compress(subTable.ChainSubRuleSet, map(glyphNames.__contains__, subTable.Coverage.glyphs))))
+	else:
+		# NOTE The first subtable that matches ends the lookup, so a copy without substitutions keeps the western glyphs.
+		subTableWestern: Any = deepcopy(subTable)
+		vars(subTableWestern).update(SubstLookupRecord=[], SubstCount=0)
+		coverages: list[otTables.Coverage] = [*subTableWestern.BacktrackCoverage, *subTableWestern.InputCoverage, *subTableWestern.LookAheadCoverage]
+		consume(map(setattr, coverages, repeat('glyphs'), map(list, map(partial(filter, glyphNames.__contains__), map(attrgetter('glyphs'), coverages)))))
+		if all(map(attrgetter('glyphs'), coverages)):
+			return [subTableWestern, subTable]
+	return [subTable]
+
+def _yieldLigatures(glyphNames: frozenset[str], glyphName: str, ligatures: list[BaseTable]) -> tuple[str, list[BaseTable]]:
+	if glyphName in glyphNames:
+		return glyphName, list(filterfalse(compose(glyphNames.issuperset, attrgetter('Component')), ligatures))
+	return glyphName, ligatures
+
+def _yieldRules(glyphNames: frozenset[str], ruleSet: Any) -> None:
+	ruleSet.ChainSubRule = list(filterfalse(compose(glyphNames.issuperset, chain.from_iterable, attrgetter('Backtrack', 'Input', 'LookAhead')), ruleSet.ChainSubRule))
+	ruleSet.ChainSubRuleCount = len(ruleSet.ChainSubRule)
+
+def _renameFeature(featureRecord: otTables.FeatureRecord) -> None:
+	featureTag: str = settingsPackage.featureTagsJuliaMono.get(featureRecord.FeatureTag, featureRecord.FeatureTag)
+	if featureTag != featureRecord.FeatureTag:
+		featureRecord.FeatureTag = featureTag
+		if featureRecord.Feature.FeatureParams:
+			featureParams: otTables.FeatureParamsCharacterVariants = otTables.FeatureParamsCharacterVariants()
+			vars(featureParams).update(Format=0, FeatUILabelNameID=featureRecord.Feature.FeatureParams.UINameID, FeatUITooltipTextNameID=0
+				, SampleTextNameID=0, NumNamedParameters=0, FirstParamUILabelNameID=0, CharCount=0, Character=[])
+			featureRecord.Feature.FeatureParams = featureParams
 
 def machinistNarrowsGlyphs(ttFont: TTFont, unicodesWidthHalf: frozenset[int], width: int) -> None:
 	"""Map each selected code point to its own one-cell glyph in an open TrueType CJK font.
@@ -133,6 +190,11 @@ def _narrowGlyph(ttFont: TTFont, width: int, glyphNameSource: str, glyphName: st
 	ttFont['glyf'][glyphName] = glyph
 	ttFont['hmtx'][glyphName] = (widthHalf, glyph.xMin)
 
+def _makeOptionsSubset(layoutScripts: list[str]) -> subset.Options:
+	return subset.Options(
+		glyph_names=True, layout_features='*', layout_scripts=layoutScripts, name_IDs=['*'],
+		name_languages=['*'], name_legacy=True, notdef_outline=True, passthrough_tables=True, retain_all_variation_sequences=True)
+
 def machinistSubsetsLocale(fontCJK: TTFont, BCP47: str) -> None:
 	"""Keep the mapped CJK repertoire and the substitutions of one locale's language.
 
@@ -148,9 +210,7 @@ def machinistSubsetsLocale(fontCJK: TTFont, BCP47: str) -> None:
 	languageTags: frozenset[str] = frozenset(filter(compose(partial(eq, BCP47.casefold()), uharfbuzz.ot_tag_to_language, str)
 		, map(attrgetter('LangSysTag'), chain.from_iterable(map(attrgetter('Script.LangSysRecord'), scriptRecords)))))
 	layoutScripts: list[str] = list(map('.'.join, CartesianProduct(map(attrgetter('ScriptTag'), scriptRecords), ['dflt', *languageTags])))
-	subsetter: subset.Subsetter = subset.Subsetter(subset.Options(
-		glyph_names=True, layout_features='*', layout_scripts=layoutScripts, name_IDs=['*'],
-		name_languages=['*'], name_legacy=True, notdef_outline=True, passthrough_tables=True))
+	subsetter: subset.Subsetter = subset.Subsetter(_makeOptionsSubset(layoutScripts))
 	unicodes: set[int] = set(archivistMakesUnicodes(fontCJK))
 	cmapVariation: CmapSubtable | None = fontCJK['cmap'].getcmap(0, 5)
 	if cmapVariation is not None:
@@ -276,12 +336,168 @@ def machinistMergesTTFFonts(*pathFilenamesFonts: Path) -> TTFont:
 	`Integrated_Code_Fire.go.goMerge`
 		Merge the configured western and CJK combinations and save release font files.
 	"""
+	return _mergeFonts(list(map(TTFont, pathFilenamesFonts)))
+
+def _mergeFonts(boxOfFonts: Sequence[TTFont]) -> TTFont:
 	headFlagsHinting: int = 0b0001_1100
-	ttFont: TTFont = Merger().merge(pathFilenamesFonts)
-	with TTFont(pathFilenamesFonts[0], lazy=True) as ttFontFirst:
-		ttFont['head'].flags = (ttFont['head'].flags & ~headFlagsHinting) | (ttFontFirst['head'].flags & headFlagsHinting)
+	consume(map(partial(_alignScripts, boxOfFonts), ['GSUB', 'GPOS']))
+	with TemporaryDirectory() as directory:
+		pathFilenamesMerge: list[Path] = list(map(Path(directory).joinpath, map('{}.ttf'.format, range(len(boxOfFonts)))))
+		consume(map(TTFont.save, boxOfFonts, pathFilenamesMerge, strict=True))
+		ttFont: TTFont = Merger().merge(pathFilenamesMerge)
+	ttFontFirst: TTFont = boxOfFonts[0]
+	ttFont['head'].flags = (ttFont['head'].flags & ~headFlagsHinting) | (ttFontFirst['head'].flags & headFlagsHinting)
+	ttFont['OS/2'].xAvgCharWidth = ttFontFirst['OS/2'].xAvgCharWidth
+	_copyFeatureParams(ttFont, boxOfFonts)
 	machinistSortsFeatureRecords(ttFont)
 	return ttFont
+
+def machinistMergesSymbols(pathFilenameWestern: Path, pathFilenameSymbols: Path) -> TTFont:
+	"""Add the characters and features of a prepared JuliaMono font to a prepared western font.
+
+	The western font has priority. It supplies each character that both fonts map, and the layout
+	rules of JuliaMono that name such a character use the western glyph.
+
+	Parameters
+	----------
+	pathFilenameWestern : Path
+		Prepared western font.
+	pathFilenameSymbols : Path
+		Prepared JuliaMono subset from `machinistSubsetsSymbols`.
+
+	Returns
+	-------
+	ttFont : TTFont
+		Open western font with the glyphs, features, and feature names of both fonts. The caller saves
+		and closes the font.
+
+	Lookup Order
+	------------
+	A shaper applies lookups in order. In `GSUB`, the first match prevents later matches, so for an
+	optional feature that both fonts have, the western lookups precede the JuliaMono lookups. The
+	other JuliaMono lookups are first, because the western ligatures would otherwise replace their
+	input. Those of the features in `settingsPackage.featureTagsAutomatic` do not change text that has
+	only western characters: see `machinistSubsetsSymbols`. In `GPOS`, the last match prevails, so the
+	western lookups are last.
+	"""
+	fontWestern: TTFont = TTFont(pathFilenameWestern)
+	fontSymbols: TTFont = TTFont(pathFilenameSymbols)
+	unicodesWestern: frozenset[int] = archivistMakesUnicodes(fontWestern)
+	glyphNamesUnused: frozenset[str] = frozenset(map(raiseIfNone(fontSymbols.getBestCmap()).__getitem__, unicodesWestern & archivistMakesUnicodes(fontSymbols)))
+	lookupGlyphNames: dict[str, str] = _makeLookupGlyphNames(fontWestern, fontSymbols)
+	consume(map(partial(_moveFeatureName, fontSymbols, fontWestern)
+		, filter(None, map(attrgetter('Feature.FeatureParams'), _getFeatureRecords(fontSymbols, 'GSUB', 'GPOS')))))
+	consume(starmap(dict[int, str].pop, CartesianProduct(
+		map(attrgetter('cmap'), filter(methodcaller('isUnicode'), fontSymbols['cmap'].tables)), unicodesWestern, [None])))
+	consume(map(methodcaller('prune_lookups'), starmap(TTFont.__getitem__, CartesianProduct([fontWestern, fontSymbols], ['GSUB', 'GPOS']))))
+	lookupPriorities: dict[str, list[int]] = {
+		'GSUB': _makePriorities(fontWestern, fontSymbols)
+		, 'GPOS': [1] * len(fontWestern['GPOS'].table.LookupList.Lookup) + [0] * len(fontSymbols['GPOS'].table.LookupList.Lookup)
+	}
+
+	with TemporaryDirectory() as directory:
+		pathFilenameMerge: Path = Path(directory) / 'merge.ttf'
+		_mergeFonts([fontWestern, fontSymbols]).save(pathFilenameMerge)
+		ttFont: TTFont = TTFont(pathFilenameMerge, lazy=False)
+	glyphOrder: list[str] = ttFont.getGlyphOrder()
+	glyphOrderSymbols: list[str] = glyphOrder[len(fontWestern.getGlyphOrder()):None]
+	consume(map(partial(_renameGlyphs, dict(zip(glyphOrderSymbols, map(lookupGlyphNames.get, fontSymbols.getGlyphOrder(), glyphOrderSymbols, strict=True), strict=True)))
+		, [ttFont['GDEF'].table.MarkGlyphSetsDef, ttFont['GSUB'].table.LookupList, ttFont['GPOS'].table.LookupList]))
+	reorderGlyphs(ttFont, glyphOrder)
+	consume(starmap(partial(_sortLookups, ttFont), lookupPriorities.items()))
+
+	subsetter: subset.Subsetter = subset.Subsetter(_makeOptionsSubset(['*']))
+	subsetter.populate(unicodes=archivistMakesUnicodes(ttFont), glyphs=frozenset(glyphOrder).difference(
+		compress(glyphOrderSymbols, map(glyphNamesUnused.__contains__, fontSymbols.getGlyphOrder()))))
+	subsetter.subset(ttFont)
+	return ttFont
+
+def _makeLookupGlyphNames(fontWestern: TTFont, fontSymbols: TTFont) -> dict[str, str]:
+	cmap: dict[int, str] = raiseIfNone(fontSymbols.getBestCmap())
+	cmapWestern: dict[int, str] = raiseIfNone(fontWestern.getBestCmap())
+	unicodes: frozenset[int] = frozenset(cmap).intersection(cmapWestern).difference(settingsPackage.cmapUpdates)
+	marksUnpositioned: frozenset[str] = _getGlyphNamesMark(fontWestern) - _getGlyphNamesPositioned(fontWestern)
+	return valfilter(complement(marksUnpositioned.__contains__)
+		, dict(zip(map(cmap.__getitem__, unicodes), map(cmapWestern.__getitem__, unicodes), strict=True)))
+
+def _getGlyphNamesMark(ttFont: TTFont) -> frozenset[str]:
+	glyphClassMark: int = 3
+	return frozenset(valfilter(partial(eq, glyphClassMark), ttFont['GDEF'].table.GlyphClassDef.classDefs))
+
+def _getGlyphNamesPositioned(ttFont: TTFont) -> frozenset[str]:
+	lookupTypeMarkBase: int = 4
+	return frozenset(chain.from_iterable(map(attrgetter('MarkCoverage.glyphs'), chain.from_iterable(map(attrgetter('SubTable')
+		, filter(compose(partial(eq, lookupTypeMarkBase), attrgetter('LookupType')), ttFont['GPOS'].table.LookupList.Lookup))))))
+
+def _moveFeatureName(fontSymbols: TTFont, fontWestern: TTFont, featureParams: otTables.FeatureParams) -> None:
+	attributeNameID: str = 'UINameID'
+	if hasattr(featureParams, 'FeatUILabelNameID'):
+		attributeNameID = 'FeatUILabelNameID'
+	name: str = raiseIfNone(fontSymbols['name'].getDebugName(getattr(featureParams, attributeNameID)))
+	setattr(featureParams, attributeNameID, fontWestern['name'].addMultilingualName({'en': name}, mac=False, minNameID=256))
+
+def _makePriorities(fontWestern: TTFont, fontSymbols: TTFont) -> list[int]:
+	featureTags: frozenset[str] = frozenset(map(attrgetter('FeatureTag'), _getFeatureRecords(fontWestern, 'GSUB'))) - settingsPackage.featureTagsAutomatic
+	boxOf次Lookup: frozenset[int] = frozenset(chain.from_iterable(map(attrgetter('Feature.LookupListIndex')
+		, filter(compose(featureTags.__contains__, attrgetter('FeatureTag')), _getFeatureRecords(fontSymbols, 'GSUB')))))
+	return [*repeat(1, len(fontWestern['GSUB'].table.LookupList.Lookup))
+		, *map((2).__mul__, map(boxOf次Lookup.__contains__, range(len(fontSymbols['GSUB'].table.LookupList.Lookup))))]
+
+def _renameGlyphs(lookupGlyphNames: Mapping[str, str], node: object) -> object:
+	if isinstance(node, str):
+		return lookupGlyphNames.get(node, node)
+	if isinstance(node, list):
+		return list(map(partial(_renameGlyphs, lookupGlyphNames), node))
+	if isinstance(node, dict):
+		return dict(zip(map(partial(_renameGlyphs, lookupGlyphNames), node), map(partial(_renameGlyphs, lookupGlyphNames), node.values()), strict=True))
+	if hasattr(node, '__dict__'):
+		vars(node).update(zip(vars(node), map(partial(_renameGlyphs, lookupGlyphNames), vars(node).values()), strict=True))
+	return node
+
+def _sortLookups(ttFont: TTFont, tableTag: Literal['GSUB', 'GPOS'], priorities: Sequence[int]) -> None:
+	table: otTables.GSUB | otTables.GPOS = ttFont[tableTag].table
+	#=SIN= sorted: the order of lookups is the order in which a shaper applies them.
+	indicesSorted: list[int] = sorted(range(len(priorities)), key=priorities.__getitem__)
+	table.LookupList.Lookup[:] = list(map(table.LookupList.Lookup.__getitem__, indicesSorted))
+	consume(map(methodcaller('mapLookups', dict(zip(indicesSorted, range(len(priorities)), strict=True))), [table.LookupList, table.FeatureList]))
+	#=SIN= sort: the OpenType specification requires each feature to list its lookups in increasing order.
+	consume(map(list[int].sort, map(attrgetter('Feature.LookupListIndex'), table.FeatureList.FeatureRecord)))
+
+def _alignScripts(boxOfFonts: Iterable[TTFont], tableTag: str) -> None:
+	scriptLists: list[otTables.ScriptList] = list(map(attrgetter('table.ScriptList'), map(itemgetter(tableTag), boxOfFonts)))
+	scriptTags: frozenset[str] = frozenset(map(attrgetter('ScriptTag'), chain.from_iterable(map(attrgetter('ScriptRecord'), scriptLists))))
+	consume(starmap(_addScript, CartesianProduct(scriptLists, scriptTags)))
+	consume(map(partial(_alignLanguages, scriptLists), scriptTags))
+
+def _alignLanguages(scriptLists: Iterable[otTables.ScriptList], scriptTag: str) -> None:
+	scripts: list[otTables.Script] = list(map(itemgetter(scriptTag), map(_getLookupScripts, scriptLists)))
+	languageTags: frozenset[str] = frozenset(map(attrgetter('LangSysTag'), chain.from_iterable(map(attrgetter('LangSysRecord'), scripts))))
+	consume(starmap(_addLanguage, CartesianProduct(filter(attrgetter('DefaultLangSys'), scripts), languageTags)))
+
+def _getLookupScripts(scriptList: otTables.ScriptList) -> dict[str, otTables.Script]:
+	return dict(map(attrgetter('ScriptTag', 'Script'), scriptList.ScriptRecord))
+
+def _addScript(scriptList: otTables.ScriptList, scriptTag: str) -> None:
+	lookupScripts: dict[str, otTables.Script] = _getLookupScripts(scriptList)
+	if scriptTag not in lookupScripts:
+		scriptRecord: otTables.ScriptRecord = otTables.ScriptRecord()
+		scriptRecord.ScriptTag = scriptTag
+		scriptRecord.Script = deepcopy(lookupScripts['DFLT'])
+		scriptList.ScriptRecord.append(scriptRecord)
+
+def _addLanguage(script: otTables.Script, languageTag: str) -> None:
+	if languageTag not in map(attrgetter('LangSysTag'), script.LangSysRecord):
+		langSysRecord: otTables.LangSysRecord = otTables.LangSysRecord()
+		langSysRecord.LangSysTag = languageTag
+		langSysRecord.LangSys = deepcopy(raiseIfNone(script.DefaultLangSys))
+		script.LangSysRecord.append(langSysRecord)
+
+def _copyFeatureParams(ttFont: TTFont, boxOfFonts: Sequence[TTFont]) -> None:
+	lookupFeatureParams: dict[str, otTables.FeatureParams | None] = dict(map(attrgetter('FeatureTag', 'Feature.FeatureParams')
+		, filter(attrgetter('Feature.FeatureParams'), chain.from_iterable(starmap(_getFeatureRecords, CartesianProduct(reversed(boxOfFonts), ['GSUB']))))))
+	featureRecords: list[otTables.FeatureRecord] = _getFeatureRecords(ttFont, 'GSUB')
+	consume(map(setattr, map(attrgetter('Feature'), featureRecords), repeat('FeatureParams')
+		, map(lookupFeatureParams.get, map(attrgetter('FeatureTag'), featureRecords))))
 
 def machinistRemovesFeatures(ttFont: TTFont, featureTags: frozenset[str]) -> None:
 	"""Remove features from the `GSUB` and `GPOS` tables of an open font.
