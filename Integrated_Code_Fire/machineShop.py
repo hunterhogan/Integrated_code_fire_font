@@ -28,6 +28,7 @@ Functions
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from fontTools import subset
 from fontTools.merge import Merger
 from fontTools.pens.boundsPen import BoundsPen
@@ -35,15 +36,18 @@ from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import scaleUpem, TTFont
+from fontTools.ttLib.tables import otTables
 from functools import partial
 from humpy_cytoolz import compose
 from hunterMakesPy import raiseIfNone
 from Integrated_Code_Fire import settingsPackage
 from Integrated_Code_Fire.archivist import (
 	archivistGetsGlyphNamesVerticalOnly, archivistMakesUnicodes, archivistMakesUnicodesCJK, archivistMakesUnicodesSymbols)
-from itertools import chain, product as CartesianProduct
+from itertools import chain, product as CartesianProduct, repeat, starmap
 from more_itertools import consume
-from operator import attrgetter, eq, methodcaller
+from operator import attrgetter, eq, itemgetter, methodcaller
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 import uharfbuzz
 
@@ -51,12 +55,10 @@ if TYPE_CHECKING:
 	from collections.abc import Iterable
 	from fontTools.cffLib import CharStrings, PrivateDict
 	from fontTools.misc.psCharStrings import T2CharString
-	from fontTools.ttLib.tables import otTables
 	from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 	from fontTools.ttLib.tables._g_l_y_f import Glyph
 	from fontTools.ttLib.tables.DefaultTable import DefaultTable
 	from fontTools.ttLib.ttGlyphSet import _TTGlyphSet
-	from pathlib import Path
 	from typing import Literal
 
 def machinistSubsetsSymbols(fontSymbols: TTFont, unicodesExisting: frozenset[int], subsetOptions: subset.Options, fontWestern: TTFont) -> None:
@@ -277,11 +279,54 @@ def machinistMergesTTFFonts(*pathFilenamesFonts: Path) -> TTFont:
 		Merge the configured western and CJK combinations and save release font files.
 	"""
 	headFlagsHinting: int = 0b0001_1100
-	ttFont: TTFont = Merger().merge(pathFilenamesFonts)
-	with TTFont(pathFilenamesFonts[0], lazy=True) as ttFontFirst:
-		ttFont['head'].flags = (ttFont['head'].flags & ~headFlagsHinting) | (ttFontFirst['head'].flags & headFlagsHinting)
+	boxOfFonts: list[TTFont] = list(map(TTFont, pathFilenamesFonts))
+	consume(map(partial(_alignScripts, boxOfFonts), ['GSUB', 'GPOS']))
+	with TemporaryDirectory() as directory:
+		pathFilenamesMerge: list[Path] = list(map(Path(directory).joinpath, map('{}.ttf'.format, range(len(boxOfFonts)))))
+		consume(map(TTFont.save, boxOfFonts, pathFilenamesMerge, strict=True))
+		ttFont: TTFont = Merger().merge(pathFilenamesMerge)
+	ttFontFirst: TTFont = boxOfFonts[0]
+	ttFont['head'].flags = (ttFont['head'].flags & ~headFlagsHinting) | (ttFontFirst['head'].flags & headFlagsHinting)
+	ttFont['OS/2'].xAvgCharWidth = ttFontFirst['OS/2'].xAvgCharWidth
+	_copyFeatureParams(ttFont, ttFontFirst)
 	machinistSortsFeatureRecords(ttFont)
 	return ttFont
+
+def _alignScripts(boxOfFonts: Iterable[TTFont], tableTag: str) -> None:
+	scriptLists: list[otTables.ScriptList] = list(map(attrgetter('table.ScriptList'), map(itemgetter(tableTag), boxOfFonts)))
+	scriptTags: frozenset[str] = frozenset(map(attrgetter('ScriptTag'), chain.from_iterable(map(attrgetter('ScriptRecord'), scriptLists))))
+	consume(starmap(_addScript, CartesianProduct(scriptLists, scriptTags)))
+	consume(map(partial(_alignLanguages, scriptLists), scriptTags))
+
+def _alignLanguages(scriptLists: Iterable[otTables.ScriptList], scriptTag: str) -> None:
+	scripts: list[otTables.Script] = list(map(itemgetter(scriptTag), map(_getLookupScripts, scriptLists)))
+	languageTags: frozenset[str] = frozenset(map(attrgetter('LangSysTag'), chain.from_iterable(map(attrgetter('LangSysRecord'), scripts))))
+	consume(starmap(_addLanguage, CartesianProduct(filter(attrgetter('DefaultLangSys'), scripts), languageTags)))
+
+def _getLookupScripts(scriptList: otTables.ScriptList) -> dict[str, otTables.Script]:
+	return dict(map(attrgetter('ScriptTag', 'Script'), scriptList.ScriptRecord))
+
+def _addScript(scriptList: otTables.ScriptList, scriptTag: str) -> None:
+	lookupScripts: dict[str, otTables.Script] = _getLookupScripts(scriptList)
+	if scriptTag not in lookupScripts:
+		scriptRecord: otTables.ScriptRecord = otTables.ScriptRecord()
+		scriptRecord.ScriptTag = scriptTag
+		scriptRecord.Script = deepcopy(lookupScripts['DFLT'])
+		scriptList.ScriptRecord.append(scriptRecord)
+
+def _addLanguage(script: otTables.Script, languageTag: str) -> None:
+	if languageTag not in map(attrgetter('LangSysTag'), script.LangSysRecord):
+		langSysRecord: otTables.LangSysRecord = otTables.LangSysRecord()
+		langSysRecord.LangSysTag = languageTag
+		langSysRecord.LangSys = deepcopy(raiseIfNone(script.DefaultLangSys))
+		script.LangSysRecord.append(langSysRecord)
+
+def _copyFeatureParams(ttFont: TTFont, ttFontFirst: TTFont) -> None:
+	lookupFeatureParams: dict[str, otTables.FeatureParams | None] = dict(map(attrgetter('FeatureTag', 'Feature.FeatureParams')
+		, ttFontFirst['GSUB'].table.FeatureList.FeatureRecord))
+	featureRecords: list[otTables.FeatureRecord] = ttFont['GSUB'].table.FeatureList.FeatureRecord
+	consume(map(setattr, map(attrgetter('Feature'), featureRecords), repeat('FeatureParams')
+		, map(lookupFeatureParams.get, map(attrgetter('FeatureTag'), featureRecords))))
 
 def machinistRemovesFeatures(ttFont: TTFont, featureTags: frozenset[str]) -> None:
 	"""Remove features from the `GSUB` and `GPOS` tables of an open font.

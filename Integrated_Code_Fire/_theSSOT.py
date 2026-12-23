@@ -22,7 +22,7 @@ blocksExcludeHARDCODED: tuple[tuple[str, str], ...] = (
 )
 
 featureTagsVerticalHARDCODED: frozenset[str] = frozenset(['vert', 'vrt2'])
-patternJuliaMonoHARDCODED: regex.Pattern[str] = regex.compile(r'(?V1)[\p{Math}--[\p{M}\p{Cf}]]')
+patternJuliaMonoHARDCODED: regex.Pattern[str] = regex.compile(r'(?V1)[[\p{Math}\p{dt=Sub}\p{dt=Super}]--[\p{M}\p{Cf}]]')
 unicodesExcludeHARDCODED: frozenset[int] = frozenset(range(ord('\N{FULLWIDTH EXCLAMATION MARK}'), ord('\N{FULLWIDTH TILDE}') + inclusive))
 unicodesJuliaMonoHARDCODED: frozenset[int] = frozenset(chain(
 	range(ord('\N{CIRCLED NUMBER TEN ON BLACK SQUARE}'), ord('\N{CIRCLED NUMBER EIGHTY ON BLACK SQUARE}') + inclusive)
