@@ -241,11 +241,11 @@ def valetRemovesFiles(listPathFilenames: Iterable[Path] | None = None, pathRemov
 	"""
 	if listPathFilenames is not None:
 		for pathFilename in listPathFilenames:
-			pathFilename.unlink()
+			pathFilename.unlink(missing_ok=True)
 
 	if pathRemove is not None:
 		for pathFilename in pathRemove.iterdir():
-			pathFilename.unlink()
+			pathFilename.unlink(missing_ok=True)
 		pathRemove.rmdir()
 
 def valetRemovesWorkbench() -> None:
@@ -261,6 +261,6 @@ def valetRemovesWorkbench() -> None:
 	A failure can leave earlier files already removed.
 	"""
 	for pathFilename in settingsPackage.pathWorkbench.iterdir():
-		pathFilename.unlink()
+		pathFilename.unlink(missing_ok=True)
 
 	settingsPackage.pathWorkbench.rmdir()

@@ -42,6 +42,7 @@ from more_itertools import consume
 from operator import attrgetter, eq, itemgetter, ne
 from typing import TYPE_CHECKING
 from unicodedata import is_normalized
+from warnings import filterwarnings
 import sys
 import uharfbuzz
 
@@ -73,6 +74,7 @@ def inspectorRunsFontBakery(listPathFilenames: Iterable[Path], boxOfCheckIDs: Se
 		The most severe status, or `PASS` if no check reports a result. FontBakery writes results
 		of `INFO` or worse to standard output.
 	"""
+	filterwarnings('ignore', message=r'Failed to load fontbakery\.checks\.vendorspecific\.googlefonts\.glyphsets\.shape_languages: ', category=UserWarning)
 	checkRunner: CheckRunner = CheckRunner(profile_factory(get_module('fontbakery.profiles.universal'))
 		, setup_context(list(map(str, listPathFilenames)))
 		, Configuration(explicit_checks=boxOfCheckIDs))
@@ -240,7 +242,10 @@ def inspectorGradesCJK(pathFilename: Path) -> Status:
 	Returns
 	-------
 	status : Status
-		The most severe status of the advance width grid and the side bearings.
+		The most severe status of the advance width grid, the side bearings, and the variation
+		sequences. A variation sequence is a character and a variation selector that together select a
+		glyph. The status is `FAIL` if HarfBuzz does not select a different glyph from the default for
+		each sequence that has its own glyph, or if the font has no such sequence.
 	"""
 	return max(inspectorGradesAdvanceWidths(pathFilename, settingsPackage.width)
 		, inspectorGradesSideBearings(pathFilename)
@@ -269,9 +274,13 @@ def inspectorGradesMerged(pathFilename: Path, pathFilenameWestern: Path, pathFil
 		The most severe status of the FontBakery checks, the advance width grid, the side bearings,
 		and the shaping comparisons. The western comparison shapes `textFiraCodeLigatures` and every
 		character of the western font. The CJK comparison shapes every character that only the CJK
-		font contributes. The JuliaMono comparison shapes every character that only JuliaMono
-		contributes and that has no Unicode decomposition. `separator` precedes each western and
-		JuliaMono character, because it has positions for the western marks and composes with none.
+		font contributes. The variation sequence comparison shapes each sequence that has its own
+		glyph in the CJK font. The JuliaMono comparison shapes every character that only JuliaMono
+		contributes and that has no Unicode decomposition. `separator` is between the western
+		characters and between the JuliaMono characters, because it has positions for the western
+		marks and composes with none. The script and language comparisons shape
+		`textFiraCodeLigatures` once for each pair of a script in `scripts` and a locale language,
+		because an editor can put ligatures in a run of CJK text.
 	"""
 	boxOfCheckIDs: tuple[str, ...] = (
 		'integer_ppem_if_hinted'

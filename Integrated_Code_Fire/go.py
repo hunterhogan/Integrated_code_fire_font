@@ -137,7 +137,7 @@ def _mergeFont(
 	pathFilenameWrite : Path
 		Destination for the merged font. Parent directories are created.
 	pathFilenameSymbols : Path
-		Prepared JuliaMono subset that supplies the additional symbols.
+		Prepared JuliaMono subset that supplies the characters that the other fonts do not map.
 	BCP47 : str
 		BCP 47 language tag of the locale, whose language systems the prepared CJK font retains if
 		the merged font would otherwise exceed the glyph limit.
@@ -212,7 +212,7 @@ def goAssets(listPathFilenames: Iterable[Path], *, CPUlimit: bool | float | int 
 
 if __name__ == '__main__':
 	# NOTE `goMerge` makes 30 fonts, so 15 workers finish them in two rounds.
-	CPUlimit: int = 15
+	CPUlimit: int = 10
 
 	timeStart: float = time.perf_counter()
 

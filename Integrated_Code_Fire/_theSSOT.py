@@ -10,7 +10,7 @@ import dataclasses
 import socket
 
 #======== Eliminate hardcoding, typically with a dynamic process or adding the value to `settingsPackage`. ========
-fontVersionHARDCODED: float = 0.017
+fontVersionHARDCODED: float = 0.018
 # TODO version update? ^^^^^^^^^^^^
 
 # NOTE Each pair names the first and the last Unicode block of a span of consecutive blocks.
