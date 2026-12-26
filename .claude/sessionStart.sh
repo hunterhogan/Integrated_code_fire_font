@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 uv venv --quiet --allow-existing
-uv pip install --quiet --editable . --group cloud
+uv pip install --quiet --editable .
 
 uv run --quiet https://raw.githubusercontent.com/hunterhogan/stubFileNotFound/main/stubFileNotFound/installStubs.py
 
